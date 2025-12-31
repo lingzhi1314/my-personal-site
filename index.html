@@ -1,0 +1,4898 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人学习系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        
+        body {
+            display: flex;
+            height: 100vh;
+            background-color: #f5f7fa;
+            overflow: hidden;
+        }
+        
+        /* 左侧导航栏 - 修改宽度和自适应 */
+        .sidebar {
+            min-width: 280px; /* 增加最小宽度 */
+            max-width: 350px; /* 增加最大宽度限制 */
+            background: linear-gradient(135deg, #4a90e2, #2c5aa0);
+            color: white;
+            padding: 20px 0;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+            overflow: hidden;
+        }
+        
+        .logo {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 0 25px;
+        }
+        
+        .logo h1 {
+            font-size: 20px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        /* 导航栏搜索框 */
+        .nav-search-container {
+            padding: 0 25px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 10px;
+        }
+        
+        .nav-search-input {
+            width: 100%;
+            padding: 10px 15px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            color: white;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+        
+        .nav-search-input:focus {
+            outline: none;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+        
+        .nav-search-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .nav-items {
+            list-style: none;
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: auto; /* 允许横向滚动 */
+            padding-bottom: 10px;
+            width: 100%;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+        }
+        
+        .nav-items::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        
+        .nav-items::-webkit-scrollbar-thumb {
+            background-color: rgba(255, 255, 255, 0.3);
+            border-radius: 3px;
+        }
+        
+        .nav-items::-webkit-scrollbar-track {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .nav-item {
+            padding: 14px 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            position: relative;
+            white-space: nowrap;
+            min-height: 48px;
+            width: 100%;
+            min-width: fit-content; /* 确保内容不换行 */
+        }
+        
+        /* 拖拽相关样式 */
+        .nav-item.dragging {
+            opacity: 0.5;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-left: 4px solid #ffc107;
+        }
+        
+        .nav-item.drag-over {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-top: 2px solid #ffc107;
+        }
+        
+        .nav-item.drag-over-top {
+            border-top: 2px solid #ffc107;
+        }
+        
+        .nav-item.drag-over-bottom {
+            border-bottom: 2px solid #ffc107;
+        }
+        
+        .nav-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .nav-item.active {
+            background-color: rgba(255, 255, 255, 0.2);
+            border-left: 4px solid white;
+        }
+        
+        .nav-item i {
+            margin-right: 12px;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        
+        .nav-item-content {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            min-width: 0; /* 允许文本溢出时被截断 */
+        }
+        
+        .nav-item-text {
+            font-size: 13.5px; /* 调小字号 */
+            font-weight: 400;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .nav-item-actions {
+            display: none;
+            gap: 6px;
+            flex-shrink: 0;
+            margin-left: 10px;
+        }
+        
+        .nav-item.show-actions .nav-item-actions {
+            display: flex;
+        }
+        
+        .nav-edit-btn, .nav-delete-btn, .nav-add-sub-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 12px;
+            cursor: pointer;
+            opacity: 0.7;
+            padding: 4px 6px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+        }
+        
+        .nav-edit-btn:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            opacity: 1;
+        }
+        
+        .nav-add-sub-btn:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            opacity: 1;
+        }
+        
+        .nav-delete-btn:hover {
+            background-color: rgba(231, 76, 60, 0.3);
+            opacity: 1;
+        }
+        
+        .nav-drag-handle {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.5);
+            cursor: grab;
+            font-size: 14px;
+            width: 20px;
+            height: 20px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            margin-right: 5px;
+            flex-shrink: 0;
+        }
+        
+        .nav-item.show-actions .nav-drag-handle {
+            display: flex;
+        }
+        
+        .nav-drag-handle:active {
+            cursor: grabbing;
+        }
+        
+        .sidebar-actions {
+            padding: 15px 25px 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: auto;
+            white-space: nowrap;
+        }
+        
+        .edit-categories-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        
+        .edit-categories-btn:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .edit-categories-btn.active {
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .add-category-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        
+        .add-category-btn:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        /* 右侧内容区域 */
+        .content {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .undo-redo-container {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .undo-btn, .redo-btn {
+            background-color: #95a5a6;
+            color: white;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.3s;
+        }
+        
+        .undo-btn:hover {
+            background-color: #7f8c8d;
+        }
+        
+        .redo-btn:hover {
+            background-color: #7f8c8d;
+        }
+        
+        .undo-btn:disabled, .redo-btn:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        
+        .category-title {
+            font-size: 24px;
+            color: #333;
+            font-weight: 600;
+        }
+        
+        .category-count {
+            font-size: 14px;
+            color: #666;
+            margin-left: 10px;
+            font-weight: normal;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background-color: #4a90e2;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #3a7bc8;
+        }
+        
+        .btn-edit {
+            background-color: #f39c12;
+            color: white;
+        }
+        
+        .btn-edit:hover {
+            background-color: #e67e22;
+        }
+        
+        .btn-delete {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        .btn-delete:hover {
+            background-color: #c0392b;
+        }
+        
+        /* 全局搜索框样式 */
+        .global-search-container {
+            margin-bottom: 25px;
+            position: relative;
+        }
+        
+        .global-search-box {
+            width: 100%;
+            padding: 12px 15px 12px 45px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            background-color: white;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18"><path fill="%23666" d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>');
+            background-repeat: no-repeat;
+            background-position: 15px center;
+            background-size: 18px;
+        }
+        
+        .global-search-box:focus {
+            outline: none;
+            border-color: #4a90e2;
+            box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
+        }
+        
+        .global-search-box::placeholder {
+            color: #999;
+        }
+        
+        /* 分类内搜索框样式 */
+        .category-search-container {
+            margin-bottom: 25px;
+        }
+        
+        .search-box {
+            width: 100%;
+            padding: 12px 15px 12px 45px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            background-color: white;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18"><path fill="%23666" d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>');
+            background-repeat: no-repeat;
+            background-position: 15px center;
+            background-size: 18px;
+        }
+        
+        .search-box:focus {
+            outline: none;
+            border-color: #4a90e2;
+            box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
+        }
+        
+        /* 搜索提示文本 */
+        .search-hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .search-hint i {
+            margin-right: 5px;
+            font-size: 14px;
+        }
+        
+        /* 网址列表 - 优化后的紧凑样式 */
+        .url-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .url-item {
+            background-color: white;
+            border-radius: 5px;
+            padding: 12px 15px;
+            transition: all 0.2s;
+            position: relative;
+            border-left: 3px solid #4a90e2;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+        
+        /* 网址拖拽相关样式 */
+        .url-item.dragging {
+            opacity: 0.5;
+            background-color: #f9f9f9;
+            border-left: 3px solid #ffc107;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .url-item.drag-over {
+            background-color: #f0f7ff;
+            border-top: 2px solid #4a90e2;
+        }
+        
+        .url-item.drag-over-top {
+            border-top: 2px solid #4a90e2;
+        }
+        
+        .url-item.drag-over-bottom {
+            border-bottom: 2px solid #4a90e2;
+        }
+        
+        .url-item:hover {
+            background-color: #f9f9f9;
+            transform: translateX(3px);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+        }
+        
+        .url-number {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            background-color: #4a90e2;
+            color: white;
+            border-radius: 50%;
+            font-size: 14px;
+            font-weight: 600;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+        
+        .url-info {
+            flex-grow: 1;
+            position: relative;
+        }
+        
+        /* 修改：去掉网址名称的下划线 */
+        .url-name {
+            font-size: 15px;
+            color: #333;
+            font-weight: 500;
+            cursor: pointer;
+            padding: 5px 0;
+            display: block;
+            text-decoration: none; /* 去掉下划线 */
+        }
+        
+        .url-name:hover {
+            color: #4a90e2;
+        }
+        
+        /* 标签容器样式 */
+        .url-tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 4px;
+            margin-bottom: 4px;
+        }
+        
+        .url-tag {
+            display: inline-block;
+            background-color: #e8f4ff;
+            color: #4a90e2;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            border: 1px solid #c5e1ff;
+            cursor: default;
+            transition: all 0.2s;
+        }
+        
+        .url-tag:hover {
+            background-color: #d1e9ff;
+        }
+        
+        .url-address {
+            font-size: 13px;
+            color: #666;
+            margin-top: 2px;
+            word-break: break-all;
+            display: none; /* 正常模式下不显示英文网址 */
+        }
+        
+        .edit-mode .url-address {
+            display: block; /* 编辑模式下显示英文网址 */
+        }
+        
+        .edit-mode .url-tags-container {
+            display: block;
+        }
+        
+        .url-actions {
+            display: none;
+            margin-left: 15px;
+            gap: 8px;
+        }
+        
+        .edit-mode .url-actions {
+            display: flex;
+        }
+        
+        .edit-mode .url-name {
+            cursor: default;
+        }
+        
+        .url-edit-input {
+            flex-grow: 1;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 15px;
+            margin-right: 10px;
+        }
+        
+        .url-edit-input:focus {
+            outline: none;
+            border-color: #4a90e2;
+        }
+        
+        /* 标签编辑输入框样式 */
+        .tags-edit-input {
+            flex-grow: 1;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-top: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .tags-edit-input:focus {
+            outline: none;
+            border-color: #4a90e2;
+        }
+        
+        .tags-edit-input::placeholder {
+            color: #aaa;
+            font-size: 12px;
+        }
+        
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+        
+        /* 网址拖拽手柄 */
+        .url-drag-handle {
+            background: none;
+            border: none;
+            color: #ccc;
+            cursor: grab;
+            font-size: 16px;
+            width: 24px;
+            height: 24px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+        
+        .edit-mode .url-drag-handle {
+            display: flex;
+        }
+        
+        .url-drag-handle:active {
+            cursor: grabbing;
+        }
+        
+        .url-item:hover .url-drag-handle {
+            color: #7f8c8d;
+        }
+        
+        /* 子网址相关样式 */
+        .url-item.has-children {
+            border-left-color: #e67e22;
+        }
+        
+        .add-sub-url-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #4a90e2;
+            font-size: 18px;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background-color: rgba(74, 144, 226, 0.1);
+        }
+        
+        .url-item:hover .add-sub-url-btn {
+            opacity: 1;
+        }
+        
+        .add-sub-url-btn:hover {
+            background-color: rgba(74, 144, 226, 0.2);
+        }
+        
+        .sub-url-list {
+            margin-left: 40px;
+            margin-top: 8px;
+            border-left: 2px dashed #ddd;
+            padding-left: 15px;
+        }
+        
+        .sub-url-item {
+            background-color: #f9f9f9;
+            border-left-color: #95a5a6;
+        }
+        
+        .sub-url-item .url-number {
+            background-color: #95a5a6;
+            width: 24px;
+            height: 24px;
+            font-size: 12px;
+        }
+        
+        .sub-url-item .url-tag {
+            background-color: #f0f0f0;
+            color: #666;
+            border-color: #ddd;
+        }
+        
+        .sub-sub-url-list {
+            margin-left: 30px;
+            margin-top: 8px;
+            border-left: 2px dotted #ddd;
+            padding-left: 15px;
+        }
+        
+        .sub-sub-url-item {
+            background-color: #f5f5f5;
+            border-left-color: #7f8c8d;
+        }
+        
+        .sub-sub-url-item .url-number {
+            background-color: #7f8c8d;
+            width: 20px;
+            height: 20px;
+            font-size: 10px;
+        }
+        
+        /* 层级指示器 */
+        .level-indicator {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            color: #999;
+            font-size: 12px;
+            text-align: center;
+        }
+        
+        /* 折叠/展开按钮 */
+        .toggle-children-btn {
+            background: none;
+            border: none;
+            color: #7f8c8d;
+            cursor: pointer;
+            font-size: 12px;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 5px;
+            border-radius: 3px;
+        }
+        
+        .toggle-children-btn:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+        
+        .children-collapsed .sub-url-list {
+            display: none;
+        }
+        
+        /* 导航栏折叠按钮 */
+        .nav-toggle-children-btn {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            font-size: 10px;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+        
+        .nav-toggle-children-btn:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        /* 子导航项样式 */
+        .nav-sub-item {
+            padding-left: 45px; /* 增加缩进 */
+        }
+        
+        .nav-sub-sub-item {
+            padding-left: 70px; /* 增加缩进 */
+        }
+        
+        .nav-sub-item .nav-item-content i,
+        .nav-sub-sub-item .nav-item-content i {
+            display: none; /* 子标签不显示图标 */
+        }
+        
+        /* 添加网址模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background-color: white;
+            border-radius: 8px;
+            width: 500px;
+            max-width: 90%;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #4a90e2;
+            box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
+        }
+        
+        /* 标签输入提示 */
+        .form-hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            line-height: 1.4;
+        }
+        
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            margin-top: 25px;
+        }
+        
+        .btn-cancel {
+            background-color: #95a5a6;
+            color: white;
+        }
+        
+        .btn-cancel:hover {
+            background-color: #7f8c8d;
+        }
+        
+        /* 空状态提示 */
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+            color: #7f8c8d;
+        }
+        
+        .empty-state i {
+            font-size: 60px;
+            margin-bottom: 20px;
+            color: #bdc3c7;
+        }
+        
+        .empty-state p {
+            font-size: 16px;
+        }
+        
+        /* 统计信息 */
+        .stats {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            min-width: 100px;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: #4a90e2;
+        }
+        
+        .stat-label {
+            font-size: 13px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        /* 添加分类模态框 */
+        .add-category-modal {
+            z-index: 101;
+        }
+        
+        /* 数据管理页面样式 */
+        .data-management-page {
+            display: none;
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 3px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .data-management-title {
+            font-size: 28px;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .data-management-subtitle {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .data-management-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .data-card {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            border-left: 5px solid #4a90e2;
+            transition: all 0.3s;
+        }
+        
+        .data-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .data-card-icon {
+            font-size: 36px;
+            margin-bottom: 15px;
+        }
+        
+        .data-card-title {
+            font-size: 20px;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .data-card-description {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+        
+        .data-card-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .data-card .btn {
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+        
+        .backup-info {
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+        
+        .backup-info-title {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        
+        .backup-info-content {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .backup-info-list {
+            margin-top: 10px;
+            padding-left: 20px;
+        }
+        
+        .backup-info-list li {
+            margin-bottom: 5px;
+        }
+        
+        /* 警告样式 */
+        .warning-card {
+            border-left-color: #e74c3c;
+        }
+        
+        .warning-icon {
+            color: #e74c3c;
+        }
+        
+        .info-card {
+            border-left-color: #3498db;
+        }
+        
+        .info-icon {
+            color: #3498db;
+        }
+        
+        .success-card {
+            border-left-color: #2ecc71;
+        }
+        
+        .success-icon {
+            color: #2ecc71;
+        }
+        
+        .export-card {
+            border-left-color: #9b59b6;
+        }
+        
+        .export-icon {
+            color: #9b59b6;
+        }
+        
+        /* 导入卡片样式 */
+        .import-card {
+            border-left-color: #f39c12;
+        }
+        
+        .import-icon {
+            color: #f39c12;
+        }
+        
+        /* CSV导入预览表格样式 */
+        .csv-preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 13px;
+        }
+        
+        .csv-preview-table th {
+            background-color: #f8f9fa;
+            color: #333;
+            font-weight: 600;
+            text-align: left;
+            padding: 10px;
+            border: 1px solid #ddd;
+        }
+        
+        .csv-preview-table td {
+            padding: 8px 10px;
+            border: 1px solid #ddd;
+            max-width: 250px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .csv-preview-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        .csv-preview-table tr:hover {
+            background-color: #f0f7ff;
+        }
+        
+        .csv-import-options {
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .import-option-group {
+            margin-bottom: 15px;
+        }
+        
+        .import-option-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+        
+        /* 拖拽提示 */
+        .drag-hint {
+            text-align: center;
+            padding: 10px;
+            color: #7f8c8d;
+            font-size: 13px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: 5px;
+            margin-bottom: 15px;
+            border: 1px dashed #ddd;
+        }
+        
+        /* 全局搜索结果标签样式 */
+        .global-search-result-item .url-tag {
+            font-size: 10px;
+            padding: 1px 6px;
+            margin-right: 4px;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 1024px) {
+            .sidebar {
+                min-width: 250px;
+                max-width: 280px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                min-width: 70px;
+                max-width: 70px;
+            }
+            
+            .logo h1, .nav-item-text {
+                display: none;
+            }
+            
+            .nav-item i {
+                margin-right: 0;
+                font-size: 20px;
+            }
+            
+            .nav-item {
+                justify-content: center;
+                padding: 15px 0;
+            }
+            
+            .sidebar-actions button span {
+                display: none;
+            }
+            
+            .nav-item-actions {
+                display: none !important;
+            }
+            
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .header-left {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .undo-redo-container {
+                align-self: flex-start;
+            }
+            
+            .actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+            
+            .url-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .url-number {
+                margin-bottom: 10px;
+            }
+            
+            .url-actions {
+                margin-left: 0;
+                margin-top: 10px;
+                width: 100%;
+                justify-content: flex-end;
+            }
+            
+            .sub-url-list, .sub-sub-url-list {
+                margin-left: 15px;
+            }
+            
+            .add-sub-url-btn {
+                position: static;
+                transform: none;
+                margin-top: 10px;
+                opacity: 1;
+            }
+            
+            .data-management-cards {
+                grid-template-columns: 1fr;
+            }
+            
+            .url-drag-handle {
+                display: none !important;
+            }
+            
+            .csv-preview-table {
+                font-size: 12px;
+            }
+            
+            .csv-preview-table th,
+            .csv-preview-table td {
+                padding: 6px 8px;
+            }
+            
+            /* 移动端隐藏导航搜索框 */
+            .nav-search-container {
+                display: none;
+            }
+            
+            /* 移动端调整搜索框布局 */
+            .global-search-container,
+            .category-search-container {
+                margin-bottom: 15px;
+            }
+        }
+        
+        /* 导航栏搜索无结果提示 */
+        .nav-search-no-results {
+            padding: 20px 25px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 14px;
+            display: none;
+        }
+        
+        /* 全局搜索结果样式 */
+        .global-search-result-item {
+            background-color: white;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            border-left: 3px solid #4a90e2;
+        }
+        
+        .global-search-result-item:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .global-search-category-path {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .global-search-category-path i {
+            margin-right: 5px;
+        }
+        
+        .global-search-url-name {
+            font-size: 16px;
+            color: #333;
+            font-weight: 500;
+            margin-bottom: 5px;
+            display: block;
+        }
+        
+        .global-search-url-name:hover {
+            color: #4a90e2;
+        }
+        
+        .global-search-url-address {
+            font-size: 13px;
+            color: #666;
+            word-break: break-all;
+        }
+        
+        .global-search-stats {
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #f0f7ff;
+            border-radius: 5px;
+            border-left: 3px solid #4a90e2;
+            font-size: 14px;
+            color: #333;
+        }
+        
+        /* 撤销/恢复历史记录提示 */
+        .undo-history-hint {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            text-align: center;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- 左侧导航栏 -->
+    <div class="sidebar" id="sidebar">
+        <div class="logo">
+            <h1>个人学习系统</h1>
+        </div>
+        
+        <!-- 导航栏搜索框 -->
+        <div class="nav-search-container">
+            <input type="text" class="nav-search-input" id="navSearchInput" placeholder="搜索分类...">
+        </div>
+        
+        <ul class="nav-items" id="navItems">
+            <!-- 导航项将在这里动态生成 -->
+        </ul>
+        
+        <!-- 导航栏搜索无结果提示 -->
+        <div class="nav-search-no-results" id="navSearchNoResults">
+            没有找到匹配的分类
+        </div>
+        
+        <div class="sidebar-actions">
+            <button class="edit-categories-btn" id="editCategoriesBtn">
+                <span>✏️</span> <span>编辑</span>
+            </button>
+            <button class="add-category-btn" id="addCategoryBtn">
+                <span>+</span> <span>添加</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- 右侧内容区域 -->
+    <div class="content">
+        <!-- 普通内容页面（网址管理） -->
+        <div class="normal-content">
+            <div class="header">
+                <div class="header-left">
+                    <div class="undo-redo-container">
+                        <button class="undo-btn" id="undoBtn" title="撤销 (Ctrl+Z)" disabled>↶</button>
+                        <button class="redo-btn" id="redoBtn" title="恢复 (Ctrl+Y)" disabled>↷</button>
+                    </div>
+                    <div>
+                        <h2 class="category-title">德育管理 <span class="category-count" id="categoryCount">(0个网址)</span></h2>
+                    </div>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-primary" id="addUrlBtn">添加网址</button>
+                    <button class="btn btn-edit" id="editModeBtn">编辑</button>
+                </div>
+            </div>
+            
+            <!-- 撤销/恢复历史提示 -->
+            <div class="undo-history-hint" id="undoHistoryHint">
+                最近操作: <span id="undoHistoryText">无</span>
+            </div>
+            
+            <!-- 全局搜索框 -->
+            <div class="global-search-container">
+                <input type="text" class="global-search-box" id="globalSearchInput" placeholder="在所有网址中搜索...">
+                <div class="search-hint">
+                    <i>🔍</i> 全局搜索：在所有分类中查找网址
+                </div>
+            </div>
+            
+            <!-- 统计信息 -->
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="totalUrls">0</div>
+                    <div class="stat-label">总网址数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="currentCategoryCount">0</div>
+                    <div class="stat-label">当前分类</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="todayAdded">0</div>
+                    <div class="stat-label">今日新增</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="totalCategories">5</div>
+                    <div class="stat-label">分类数量</div>
+                </div>
+            </div>
+            
+            <!-- 分类内搜索框 -->
+            <div class="category-search-container">
+                <input type="text" class="search-box" id="searchInput" placeholder="在当前分类中搜索网址...">
+                <div class="search-hint">
+                    <i>🔍</i> 分类内搜索：仅在当前分类"<span id="currentCategoryName">德育管理</span>"中查找
+                </div>
+            </div>
+            
+            <!-- 拖拽提示 -->
+            <div class="drag-hint" id="dragHint" style="display: none;">
+                💡 提示：进入编辑模式后，可以使用拖拽手柄调整网址顺序
+            </div>
+            
+            <!-- 全局搜索结果统计 -->
+            <div class="global-search-stats" id="globalSearchStats" style="display: none;">
+                全局搜索结果：找到 <span id="globalSearchCount">0</span> 个匹配的网址
+            </div>
+            
+            <!-- 网址列表容器 -->
+            <div class="url-list" id="urlList">
+                <!-- 网址列表将在这里动态生成 -->
+                <div class="empty-state">
+                    <i>📁</i>
+                    <p>暂无收藏的网址</p>
+                    <p>点击"添加网址"按钮开始收藏</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 数据管理页面 -->
+        <div class="data-management-page" id="dataManagementPage">
+            <h1 class="data-management-title">数据管理</h1>
+            <p class="data-management-subtitle">备份、恢复、导入、导出或清除您的学习系统数据</p>
+            
+            <div class="data-management-cards">
+                <!-- 数据备份卡片 -->
+                <div class="data-card info-card">
+                    <div class="data-card-icon info-icon">💾</div>
+                    <h3 class="data-card-title">数据备份</h3>
+                    <p class="data-card-description">将当前所有数据导出为一个JSON文件，用于备份或迁移数据到其他设备。</p>
+                    <div class="data-card-actions">
+                        <button class="btn btn-primary" id="backupDataBtn">备份数据</button>
+                        <button class="btn btn-edit" id="backupSettingsBtn">仅备份设置</button>
+                    </div>
+                </div>
+                
+                <!-- Excel导出卡片 -->
+                <div class="data-card export-card">
+                    <div class="data-card-icon export-icon">📤</div>
+                    <h3 class="data-card-title">导出Excel</h3>
+                    <p class="data-card-description">将网址数据导出为Excel格式，包含层级关系，方便在其他软件中查看和管理。</p>
+                    <div class="data-card-actions">
+                        <button class="btn btn-primary" id="exportExcelBtn">导出Excel</button>
+                    </div>
+                </div>
+                
+                <!-- CSV导入卡片 -->
+                <div class="data-card import-card">
+                    <div class="data-card-icon import-icon">📥</div>
+                    <h3 class="data-card-title">导入Excel</h3>
+                    <p class="data-card-description">从CSV/Excel文件导入数据。文件格式应与导出的Excel文件格式一致。</p>
+                    <div class="data-card-actions">
+                        <button class="btn btn-primary" id="importExcelBtn">导入Excel</button>
+                        <input type="file" id="importFileInput" accept=".csv,.txt" style="display: none;">
+                    </div>
+                </div>
+                
+                <!-- 数据恢复卡片 -->
+                <div class="data-card success-card">
+                    <div class="data-card-icon success-icon">🔄</div>
+                    <h3 class="data-card-title">数据恢复</h3>
+                    <p class="data-card-description">从之前备份的JSON文件恢复数据。请注意这会覆盖当前数据，请谨慎操作。</p>
+                    <div class="data-card-actions">
+                        <button class="btn btn-primary" id="restoreDataBtn">恢复数据</button>
+                        <input type="file" id="restoreFileInput" accept=".json" style="display: none;">
+                    </div>
+                </div>
+                
+                <!-- 清除数据卡片 -->
+                <div class="data-card warning-card">
+                    <div class="data-card-icon warning-icon">⚠️</div>
+                    <h3 class="data-card-title">清除全部数据</h3>
+                    <p class="data-card-description">清除所有分类、网址和设置，将系统恢复到初始状态。此操作不可撤销！</p>
+                    <div class="data-card-actions">
+                        <button class="btn btn-delete" id="clearDataBtn">清除所有数据</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 数据备份信息 -->
+            <div class="backup-info">
+                <h3 class="backup-info-title">数据管理说明</h3>
+                <div class="backup-info-content">
+                    <p>系统提供以下数据管理功能：</p>
+                    <ul class="backup-info-list">
+                        <li><strong>数据备份</strong> - 导出完整的JSON格式备份文件，包含所有分类、网址和设置</li>
+                        <li><strong>Excel导出</strong> - 将网址数据导出为CSV格式，层级关系会通过缩进清晰体现</li>
+                        <li><strong>Excel导入</strong> - 从CSV文件导入数据，文件格式应与导出的文件格式一致</li>
+                        <li><strong>数据恢复</strong> - 从备份文件恢复数据，覆盖当前数据</li>
+                        <li><strong>清除数据</strong> - 重置系统到初始状态，所有数据将被删除</li>
+                    </ul>
+                    <p style="margin-top: 15px;">建议定期备份数据，以防意外数据丢失。Excel导入/导出功能特别适合批量管理网址数据。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加网址模态框 -->
+    <div class="modal" id="addUrlModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">添加网址</h3>
+                <button class="close-btn" id="closeModalBtn">&times;</button>
+            </div>
+            <form id="urlForm">
+                <input type="hidden" id="parentId" value="">
+                <div class="form-group">
+                    <label class="form-label" for="urlName">网址名称</label>
+                    <input type="text" class="form-input" id="urlName" placeholder="输入网址名称" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="urlTags">标签（可选）</label>
+                    <input type="text" class="form-input" id="urlTags" placeholder="多个标签用逗号分隔，如：公众号:XX,来源:YY">
+                    <div class="form-hint">
+                        标签用于备注网址来源或用途，例如：公众号:XXX，课程:YYY，来源:ZZZ
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="urlAddress">网址地址</label>
+                    <input type="url" class="form-input" id="urlAddress" placeholder="https://example.com" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-cancel" id="cancelBtn">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 添加分类模态框 -->
+    <div class="modal add-category-modal" id="addCategoryModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="addCategoryModalTitle">添加分类</h3>
+                <button class="close-btn" id="closeCategoryModalBtn">&times;</button>
+            </div>
+            <form id="categoryForm">
+                <input type="hidden" id="categoryParentId" value="">
+                <div class="form-group">
+                    <label class="form-label" for="categoryName">分类名称</label>
+                    <input type="text" class="form-input" id="categoryName" placeholder="输入分类名称" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="categoryIcon">选择图标</label>
+                    <select class="form-input" id="categoryIcon">
+                        <option value="📚">📚 书籍</option>
+                        <option value="🔒">🔒 安全</option>
+                        <option value="🧬">🧬 生物</option>
+                        <option value="🤖">🤖 AI</option>
+                        <option value="💻">💻 编程</option>
+                        <option value="🎨">🎨 设计</option>
+                        <option value="📊">📊 数据</option>
+                        <option value="🌐">🌐 网络</option>
+                        <option value="📱">📱 移动</option>
+                        <option value="">无图标</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-cancel" id="cancelCategoryBtn">取消</button>
+                    <button type="submit" class="btn btn-primary">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 编辑分类模态框 -->
+    <div class="modal add-category-modal" id="editCategoryModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">编辑分类</h3>
+                <button class="close-btn" id="closeEditCategoryModalBtn">&times;</button>
+            </div>
+            <form id="editCategoryForm">
+                <input type="hidden" id="editCategoryId" value="">
+                <div class="form-group">
+                    <label class="form-label" for="editCategoryName">分类名称</label>
+                    <input type="text" class="form-input" id="editCategoryName" placeholder="输入分类名称" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="editCategoryIcon">选择图标</label>
+                    <select class="form-input" id="editCategoryIcon">
+                        <option value="📚">📚 书籍</option>
+                        <option value="🔒">🔒 安全</option>
+                        <option value="🧬">🧬 生物</option>
+                        <option value="🤖">🤖 AI</option>
+                        <option value="💻">💻 编程</option>
+                        <option value="🎨">🎨 设计</option>
+                        <option value="📊">📊 数据</option>
+                        <option value="🌐">🌐 网络</option>
+                        <option value="📱">📱 移动</option>
+                        <option value="">无图标</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-cancel" id="cancelEditCategoryBtn">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CSV导入预览模态框 -->
+    <div class="modal add-category-modal" id="csvImportModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">导入Excel数据</h3>
+                <button class="close-btn" id="closeCsvImportModalBtn">&times;</button>
+            </div>
+            <div class="form-group">
+                <p>请确认以下导入的数据。系统将根据层级和分类信息重建数据结构。</p>
+            </div>
+            <div id="csvPreviewContainer">
+                <!-- CSV预览表格将在这里动态生成 -->
+            </div>
+            <div class="csv-import-options">
+                <div class="import-option-group">
+                    <label class="import-option-label">导入选项：</label>
+                    <div>
+                        <input type="radio" id="importOptionReplace" name="importOption" value="replace" checked>
+                        <label for="importOptionReplace" style="margin-right: 15px;">替换现有数据</label>
+                        <input type="radio" id="importOptionMerge" name="importOption" value="merge">
+                        <label for="importOptionMerge">合并到现有数据</label>
+                    </div>
+                </div>
+                <div class="import-option-group">
+                    <label class="import-option-label">
+                        <input type="checkbox" id="importSkipDuplicates" checked> 跳过重复的网址
+                    </label>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-cancel" id="cancelCsvImportBtn">取消</button>
+                <button type="button" class="btn btn-primary" id="confirmImportBtn">确认导入</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 新的数据结构：支持无限层级分类
+        let categories = [
+            {
+                id: 1,
+                name: "德育管理",
+                icon: "📚",
+                children: [],
+                urls: [],
+                collapsed: false
+            },
+            {
+                id: 2,
+                name: "安全管理",
+                icon: "🔒",
+                children: [],
+                urls: [],
+                collapsed: false
+            },
+            {
+                id: 3,
+                name: "生物学习",
+                icon: "🧬",
+                children: [],
+                urls: [],
+                collapsed: false
+            },
+            {
+                id: 4,
+                name: "AI学习",
+                icon: "🤖",
+                children: [],
+                urls: [],
+                collapsed: false
+            }
+        ];
+
+        // 系统设置
+        let systemSettings = {
+            theme: "light",
+            defaultView: "list",
+            showUrlCount: true,
+            autoBackup: false,
+            enableDragSort: true,
+            showTags: true // 新增设置：是否显示标签
+        };
+
+        // 当前选中的分类ID
+        let currentCategoryId = 1;
+        // 编辑模式状态
+        let editMode = false;
+        // 今日新增网址计数
+        let todayAddedCount = 0;
+        // 最后添加日期
+        let lastAddedDate = null;
+        // 当前编辑的分类ID
+        let currentEditCategoryId = null;
+        // 当前添加子网址的父节点ID
+        let currentParentId = null;
+        // 数据管理页面状态
+        let dataManagementActive = false;
+        // 分类编辑模式状态
+        let categoryEditMode = false;
+        // 当前添加子分类的父分类ID
+        let currentParentCategoryId = null;
+        // 拖拽相关变量
+        let draggedItem = null;
+        let draggedUrlItem = null;
+        let dragSourceParent = null;
+        let dragTargetParent = null;
+        // CSV导入相关变量
+        let csvImportData = [];
+        // 导航栏搜索状态
+        let navSearchActive = false;
+        let navSearchTerm = "";
+        // 全局搜索状态
+        let globalSearchActive = false;
+        let globalSearchTerm = "";
+        let globalSearchResults = [];
+
+        // ====================== 撤销/恢复功能 ======================
+        // 撤销栈和恢复栈，各保存5次操作
+        let undoStack = [];
+        let redoStack = [];
+        const MAX_HISTORY = 5;
+        
+        // 操作类型常量
+        const OPERATION_TYPES = {
+            ADD_URL: 'add_url',
+            EDIT_URL: 'edit_url',
+            DELETE_URL: 'delete_url',
+            ADD_CATEGORY: 'add_category',
+            EDIT_CATEGORY: 'edit_category',
+            DELETE_CATEGORY: 'delete_category',
+            DRAG_SORT_URL: 'drag_sort_url',
+            DRAG_SORT_CATEGORY: 'drag_sort_category',
+            IMPORT_DATA: 'import_data',
+            CLEAR_DATA: 'clear_data'
+        };
+
+        // DOM 元素
+        const navItemsContainer = document.getElementById('navItems');
+        const categoryTitle = document.querySelector('.category-title');
+        const categoryCount = document.getElementById('categoryCount');
+        const urlList = document.getElementById('urlList');
+        const addUrlBtn = document.getElementById('addUrlBtn');
+        const editModeBtn = document.getElementById('editModeBtn');
+        const addUrlModal = document.getElementById('addUrlModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const urlForm = document.getElementById('urlForm');
+        const parentIdInput = document.getElementById('parentId');
+        const searchInput = document.getElementById('searchInput');
+        const totalUrlsElement = document.getElementById('totalUrls');
+        const currentCategoryCountElement = document.getElementById('currentCategoryCount');
+        const todayAddedElement = document.getElementById('todayAdded');
+        const totalCategoriesElement = document.getElementById('totalCategories');
+        const addCategoryBtn = document.getElementById('addCategoryBtn');
+        const addCategoryModal = document.getElementById('addCategoryModal');
+        const addCategoryModalTitle = document.getElementById('addCategoryModalTitle');
+        const closeCategoryModalBtn = document.getElementById('closeCategoryModalBtn');
+        const cancelCategoryBtn = document.getElementById('cancelCategoryBtn');
+        const categoryForm = document.getElementById('categoryForm');
+        const categoryParentIdInput = document.getElementById('categoryParentId');
+        const editCategoryModal = document.getElementById('editCategoryModal');
+        const closeEditCategoryModalBtn = document.getElementById('closeEditCategoryModalBtn');
+        const cancelEditCategoryBtn = document.getElementById('cancelEditCategoryBtn');
+        const editCategoryForm = document.getElementById('editCategoryForm');
+        const editCategoryIdInput = document.getElementById('editCategoryId');
+        const normalContent = document.querySelector('.normal-content');
+        const dataManagementPage = document.getElementById('dataManagementPage');
+        const editCategoriesBtn = document.getElementById('editCategoriesBtn');
+        const sidebar = document.getElementById('sidebar');
+        const dragHint = document.getElementById('dragHint');
+        
+        // 新增的DOM元素
+        const navSearchInput = document.getElementById('navSearchInput');
+        const navSearchNoResults = document.getElementById('navSearchNoResults');
+        const globalSearchInput = document.getElementById('globalSearchInput');
+        const globalSearchStats = document.getElementById('globalSearchStats');
+        const globalSearchCount = document.getElementById('globalSearchCount');
+        const currentCategoryNameElement = document.getElementById('currentCategoryName');
+        
+        // 数据管理相关DOM元素
+        const backupDataBtn = document.getElementById('backupDataBtn');
+        const backupSettingsBtn = document.getElementById('backupSettingsBtn');
+        const restoreDataBtn = document.getElementById('restoreDataBtn');
+        const restoreFileInput = document.getElementById('restoreFileInput');
+        const clearDataBtn = document.getElementById('clearDataBtn');
+        const exportExcelBtn = document.getElementById('exportExcelBtn');
+        const importExcelBtn = document.getElementById('importExcelBtn');
+        const importFileInput = document.getElementById('importFileInput');
+        const csvImportModal = document.getElementById('csvImportModal');
+        const closeCsvImportModalBtn = document.getElementById('closeCsvImportModalBtn');
+        const cancelCsvImportBtn = document.getElementById('cancelCsvImportBtn');
+        const confirmImportBtn = document.getElementById('confirmImportBtn');
+        const csvPreviewContainer = document.getElementById('csvPreviewContainer');
+
+        // 新增DOM元素 - 标签相关
+        const urlTagsInput = document.getElementById('urlTags');
+        
+        // 撤销/恢复相关DOM元素
+        const undoBtn = document.getElementById('undoBtn');
+        const redoBtn = document.getElementById('redoBtn');
+        const undoHistoryHint = document.getElementById('undoHistoryHint');
+        const undoHistoryText = document.getElementById('undoHistoryText');
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化今日日期
+            const today = new Date().toDateString();
+            lastAddedDate = today;
+            
+            // 从localStorage加载数据
+            loadData();
+            
+            // 渲染导航栏
+            renderNavItems();
+            
+            // 更新统计信息
+            updateStatistics();
+            
+            // 渲染当前分类的网址列表
+            renderUrlList(getCategoryById(currentCategoryId));
+            
+            // 更新当前分类名称
+            updateCurrentCategoryName();
+            
+            // 绑定事件
+            bindEvents();
+            
+            // 自适应调整导航栏宽度
+            adjustSidebarWidth();
+            
+            // 绑定键盘快捷键
+            bindKeyboardShortcuts();
+            
+            // 更新撤销/恢复按钮状态
+            updateUndoRedoButtons();
+        });
+
+        // ====================== 撤销/恢复功能实现 ======================
+        
+        // 保存操作历史记录
+        function saveOperationHistory(operationType, data, description) {
+            // 创建操作记录
+            const operation = {
+                type: operationType,
+                data: JSON.parse(JSON.stringify(data)), // 深拷贝数据
+                description: description,
+                timestamp: new Date().toISOString(),
+                currentCategoryId: currentCategoryId
+            };
+            
+            // 添加到撤销栈
+            undoStack.push(operation);
+            
+            // 限制栈大小为5
+            if (undoStack.length > MAX_HISTORY) {
+                undoStack.shift(); // 移除最早的记录
+            }
+            
+            // 清空恢复栈（执行新操作后，恢复栈不再有效）
+            redoStack = [];
+            
+            // 更新按钮状态
+            updateUndoRedoButtons();
+            
+            // 更新历史提示
+            updateUndoHistoryHint(description);
+            
+            // 保存到localStorage（用于持久化）
+            localStorage.setItem('undoStack', JSON.stringify(undoStack.slice(-MAX_HISTORY)));
+            localStorage.setItem('redoStack', JSON.stringify(redoStack));
+        }
+        
+        // 撤销操作
+        function undo() {
+            if (undoStack.length === 0) {
+                alert('没有可撤销的操作');
+                return;
+            }
+            
+            // 从撤销栈中弹出最近的操作
+            const operation = undoStack.pop();
+            
+            // 保存当前状态到恢复栈
+            const currentState = {
+                categories: JSON.parse(JSON.stringify(categories)),
+                systemSettings: JSON.parse(JSON.stringify(systemSettings)),
+                todayAddedCount: todayAddedCount,
+                lastAddedDate: lastAddedDate,
+                currentCategoryId: currentCategoryId
+            };
+            
+            redoStack.push({
+                type: operation.type,
+                data: currentState,
+                description: `恢复: ${operation.description}`,
+                timestamp: new Date().toISOString(),
+                currentCategoryId: currentCategoryId
+            });
+            
+            // 限制恢复栈大小
+            if (redoStack.length > MAX_HISTORY) {
+                redoStack.shift();
+            }
+            
+            // 恢复操作前的状态
+            categories = operation.data.categories;
+            systemSettings = operation.data.systemSettings || systemSettings;
+            todayAddedCount = operation.data.todayAddedCount || todayAddedCount;
+            lastAddedDate = operation.data.lastAddedDate || lastAddedDate;
+            currentCategoryId = operation.currentCategoryId || currentCategoryId;
+            
+            // 保存数据
+            saveData();
+            saveTodayAdded();
+            
+            // 更新按钮状态
+            updateUndoRedoButtons();
+            
+            // 更新历史提示
+            updateUndoHistoryHint(`已撤销: ${operation.description}`);
+            
+            // 重新渲染界面
+            renderNavItems();
+            const currentCategory = getCurrentCategory();
+            if (currentCategory) {
+                categoryTitle.textContent = getCategoryFullPath(currentCategoryId);
+                updateCurrentCategoryName();
+                renderUrlList(currentCategory);
+            }
+            updateStatistics();
+            
+            // 保存到localStorage
+            localStorage.setItem('undoStack', JSON.stringify(undoStack.slice(-MAX_HISTORY)));
+            localStorage.setItem('redoStack', JSON.stringify(redoStack));
+        }
+        
+        // 恢复操作
+        function redo() {
+            if (redoStack.length === 0) {
+                alert('没有可恢复的操作');
+                return;
+            }
+            
+            // 从恢复栈中弹出最近的操作
+            const operation = redoStack.pop();
+            
+            // 保存当前状态到撤销栈
+            const currentState = {
+                categories: JSON.parse(JSON.stringify(categories)),
+                systemSettings: JSON.parse(JSON.stringify(systemSettings)),
+                todayAddedCount: todayAddedCount,
+                lastAddedDate: lastAddedDate,
+                currentCategoryId: currentCategoryId
+            };
+            
+            undoStack.push({
+                type: operation.type,
+                data: currentState,
+                description: `撤销: ${operation.description.replace('恢复: ', '')}`,
+                timestamp: new Date().toISOString(),
+                currentCategoryId: currentCategoryId
+            });
+            
+            // 限制撤销栈大小
+            if (undoStack.length > MAX_HISTORY) {
+                undoStack.shift();
+            }
+            
+            // 恢复到操作后的状态
+            categories = operation.data.categories;
+            systemSettings = operation.data.systemSettings || systemSettings;
+            todayAddedCount = operation.data.todayAddedCount || todayAddedCount;
+            lastAddedDate = operation.data.lastAddedDate || lastAddedDate;
+            currentCategoryId = operation.currentCategoryId || currentCategoryId;
+            
+            // 保存数据
+            saveData();
+            saveTodayAdded();
+            
+            // 更新按钮状态
+            updateUndoRedoButtons();
+            
+            // 更新历史提示
+            updateUndoHistoryHint(`已恢复: ${operation.description.replace('恢复: ', '')}`);
+            
+            // 重新渲染界面
+            renderNavItems();
+            const currentCategory = getCurrentCategory();
+            if (currentCategory) {
+                categoryTitle.textContent = getCategoryFullPath(currentCategoryId);
+                updateCurrentCategoryName();
+                renderUrlList(currentCategory);
+            }
+            updateStatistics();
+            
+            // 保存到localStorage
+            localStorage.setItem('undoStack', JSON.stringify(undoStack.slice(-MAX_HISTORY)));
+            localStorage.setItem('redoStack', JSON.stringify(redoStack));
+        }
+        
+        // 更新撤销/恢复按钮状态
+        function updateUndoRedoButtons() {
+            undoBtn.disabled = undoStack.length === 0;
+            redoBtn.disabled = redoStack.length === 0;
+            
+            // 显示历史提示
+            if (undoStack.length > 0) {
+                undoHistoryHint.style.display = 'block';
+            } else {
+                undoHistoryHint.style.display = 'none';
+            }
+        }
+        
+        // 更新历史提示文本
+        function updateUndoHistoryHint(text) {
+            undoHistoryText.textContent = text;
+            
+            // 3秒后清除提示
+            clearTimeout(window.hintTimeout);
+            window.hintTimeout = setTimeout(() => {
+                if (undoStack.length > 0) {
+                    undoHistoryText.textContent = `${undoStack.length} 次操作可撤销`;
+                } else {
+                    undoHistoryHint.style.display = 'none';
+                }
+            }, 3000);
+        }
+        
+        // 绑定键盘快捷键
+        function bindKeyboardShortcuts() {
+            document.addEventListener('keydown', function(e) {
+                // Ctrl+Z 撤销
+                if (e.ctrlKey && e.key === 'z') {
+                    e.preventDefault();
+                    undo();
+                }
+                
+                // Ctrl+Y 恢复
+                if (e.ctrlKey && e.key === 'y') {
+                    e.preventDefault();
+                    redo();
+                }
+                
+                // Ctrl+Shift+Z 恢复 (Mac等系统)
+                if (e.ctrlKey && e.shiftKey && e.key === 'Z') {
+                    e.preventDefault();
+                    redo();
+                }
+            });
+        }
+
+        // 调整侧边栏宽度
+        function adjustSidebarWidth() {
+            // 获取导航项中最长的文本长度
+            let maxWidth = 280; // 默认最小宽度
+            const navItems = document.querySelectorAll('.nav-item-text');
+            
+            if (navItems.length > 0) {
+                // 临时创建一个span来测量文本宽度
+                const tempSpan = document.createElement('span');
+                tempSpan.style.cssText = `
+                    position: absolute;
+                    visibility: hidden;
+                    white-space: nowrap;
+                    font-size: 13.5px;
+                    font-family: "Microsoft YaHei", sans-serif;
+                    padding: 0 10px;
+                `;
+                document.body.appendChild(tempSpan);
+                
+                // 找到最长的文本
+                navItems.forEach(item => {
+                    tempSpan.textContent = item.textContent;
+                    const width = tempSpan.offsetWidth + 100; // 加上图标和按钮的宽度
+                    if (width > maxWidth) {
+                        maxWidth = Math.min(width, 350); // 限制最大宽度
+                    }
+                });
+                
+                document.body.removeChild(tempSpan);
+            }
+            
+            // 设置侧边栏宽度
+            sidebar.style.minWidth = `${maxWidth}px`;
+        }
+
+        // 从localStorage加载数据
+        function loadData() {
+            const savedCategories = localStorage.getItem('learningSystemCategories');
+            const savedSettings = localStorage.getItem('systemSettings');
+            const savedUndoStack = localStorage.getItem('undoStack');
+            const savedRedoStack = localStorage.getItem('redoStack');
+            
+            if (savedCategories) {
+                categories = JSON.parse(savedCategories);
+                
+                if (savedSettings) {
+                    systemSettings = JSON.parse(savedSettings);
+                }
+                
+                // 加载今日新增计数
+                const savedTodayAdded = localStorage.getItem('todayAddedCount');
+                const savedLastDate = localStorage.getItem('lastAddedDate');
+                const today = new Date().toDateString();
+                
+                if (savedTodayAdded && savedLastDate === today) {
+                    todayAddedCount = parseInt(savedTodayAdded);
+                } else {
+                    todayAddedCount = 0;
+                    lastAddedDate = today;
+                    localStorage.setItem('todayAddedCount', '0');
+                    localStorage.setItem('lastAddedDate', today);
+                }
+                
+                // 加载撤销/恢复栈
+                if (savedUndoStack) {
+                    undoStack = JSON.parse(savedUndoStack);
+                }
+                
+                if (savedRedoStack) {
+                    redoStack = JSON.parse(savedRedoStack);
+                }
+            } else {
+                // 如果没有数据，初始化示例数据
+                initializeSampleData();
+            }
+        }
+
+        // 初始化示例数据
+        function initializeSampleData() {
+            // 为德育管理添加一些子分类
+            categories[0].children = [
+                {
+                    id: 11,
+                    name: "道德理论",
+                    icon: "",
+                    children: [],
+                    urls: [],
+                    collapsed: false
+                },
+                {
+                    id: 12,
+                    name: "实践案例",
+                    icon: "",
+                    children: [],
+                    urls: [],
+                    collapsed: false
+                }
+            ];
+            
+            // 为AI学习添加子分类
+            categories[3].children = [
+                {
+                    id: 41,
+                    name: "机器学习",
+                    icon: "",
+                    children: [],
+                    urls: [],
+                    collapsed: false
+                },
+                {
+                    id: 42,
+                    name: "深度学习",
+                    icon: "",
+                    children: [],
+                    urls: [
+                        { 
+                            id: 1, 
+                            name: "深度学习基础", 
+                            url: "https://deeplearning.example.com", 
+                            date: getCurrentDate(),
+                            tags: ["课程:深度学习入门", "公众号:AI学习"],
+                            children: []
+                        }
+                    ],
+                    collapsed: false
+                }
+            ];
+            
+            // 为德育管理添加示例网址（带标签）
+            categories[0].urls = [
+                { 
+                    id: 1, 
+                    name: "道德教育网", 
+                    url: "https://moraledu.example.com", 
+                    date: getCurrentDate(),
+                    tags: ["公众号:德育天地", "来源:教育部"],
+                    children: [
+                        {
+                            id: 11,
+                            name: "儿童道德教育",
+                            url: "https://kids-moraledu.example.com",
+                            date: getCurrentDate(),
+                            tags: ["公众号:德育天地", "适用:儿童"],
+                            children: []
+                        },
+                        {
+                            id: 12,
+                            name: "青少年德育资源",
+                            url: "https://teen-moraledu.example.com",
+                            date: getCurrentDate(),
+                            tags: ["适用:青少年", "公众号:德育天地"],
+                            children: []
+                        }
+                    ]
+                },
+                { 
+                    id: 2, 
+                    name: "品德培养资源", 
+                    url: "https://character.example.com", 
+                    date: getCurrentDate(),
+                    tags: ["课程:品德教育", "公众号:教育在线"],
+                    children: [
+                        {
+                            id: 21,
+                            name: "品格教育课程",
+                            url: "https://character-course.example.com",
+                            date: getCurrentDate(),
+                            tags: ["课程:品格教育", "公众号:教育在线"],
+                            children: []
+                        }
+                    ]
+                }
+            ];
+            
+            // 为安全管理添加示例网址（带标签）
+            categories[1].urls = [
+                { 
+                    id: 1, 
+                    name: "网络安全指南", 
+                    url: "https://cybersecurity.example.com", 
+                    date: getCurrentDate(),
+                    tags: ["公众号:安全视界", "来源:安全部门"],
+                    children: []
+                }
+            ];
+            
+            // 为生物学习添加示例网址（带标签）
+            categories[2].urls = [
+                { 
+                    id: 1, 
+                    name: "生物学在线课程", 
+                    url: "https://biologycourse.example.com", 
+                    date: getCurrentDate(),
+                    tags: ["公众号:生物学习", "课程:生物学"],
+                    children: []
+                },
+                { 
+                    id: 2, 
+                    name: "细胞生物学图解", 
+                    url: "https://cellbio.example.com", 
+                    date: getCurrentDate(),
+                    tags: ["公众号:生物图解", "类型:图解"],
+                    children: []
+                }
+            ];
+            
+            todayAddedCount = 10; // 示例数据数量
+            
+            saveData();
+            saveTodayAdded();
+        }
+
+        // 根据ID查找分类
+        function getCategoryById(id, categoriesList = null) {
+            const searchList = categoriesList || categories;
+            
+            for (const category of searchList) {
+                if (category.id === id) {
+                    return category;
+                }
+                
+                if (category.children && category.children.length > 0) {
+                    const found = getCategoryById(id, category.children);
+                    if (found) {
+                        return found;
+                    }
+                }
+            }
+            
+            return null;
+        }
+
+        // 获取当前分类
+        function getCurrentCategory() {
+            return getCategoryById(currentCategoryId);
+        }
+
+        // 获取所有分类的扁平列表
+        function getAllCategories(categoriesList = null, result = []) {
+            const searchList = categoriesList || categories;
+            
+            for (const category of searchList) {
+                result.push(category);
+                
+                if (category.children && category.children.length > 0) {
+                    getAllCategories(category.children, result);
+                }
+            }
+            
+            return result;
+        }
+
+        // 获取当前分类的完整路径名称
+        function getCategoryFullPath(categoryId) {
+            function findPath(categoriesList, targetId, path = []) {
+                for (const category of categoriesList) {
+                    if (category.id === targetId) {
+                        return [...path, category.name];
+                    }
+                    
+                    if (category.children && category.children.length > 0) {
+                        const foundPath = findPath(category.children, targetId, [...path, category.name]);
+                        if (foundPath) {
+                            return foundPath;
+                        }
+                    }
+                }
+                return null;
+            }
+            
+            const path = findPath(categories, categoryId);
+            return path ? path.join(' / ') : '';
+        }
+
+        // 获取当前日期字符串
+        function getCurrentDate() {
+            const now = new Date();
+            return now.toISOString().split('T')[0]; // YYYY-MM-DD格式
+        }
+
+        // 保存数据到localStorage
+        function saveData() {
+            localStorage.setItem('learningSystemCategories', JSON.stringify(categories));
+            localStorage.setItem('systemSettings', JSON.stringify(systemSettings));
+        }
+
+        // 保存今日新增计数
+        function saveTodayAdded() {
+            localStorage.setItem('todayAddedCount', todayAddedCount.toString());
+            localStorage.setItem('lastAddedDate', new Date().toDateString());
+        }
+
+        // 更新当前分类名称显示
+        function updateCurrentCategoryName() {
+            const currentCategory = getCurrentCategory();
+            if (currentCategory) {
+                currentCategoryNameElement.textContent = currentCategory.name;
+            }
+        }
+
+        // 渲染导航栏（递归）
+        function renderNavItems(categoriesList = null, level = 0) {
+            const itemsList = categoriesList || categories;
+            
+            // 如果是顶级渲染，先清空容器
+            if (level === 0) {
+                navItemsContainer.innerHTML = '';
+                
+                // 添加数据管理导航项（首位）
+                const dataManagementItem = document.createElement('li');
+                dataManagementItem.className = `nav-item ${dataManagementActive ? 'active' : ''}`;
+                dataManagementItem.setAttribute('data-category', 'data-management');
+                dataManagementItem.innerHTML = `
+                    <div class="nav-item-content">
+                        <i>📊</i> <span class="nav-item-text">数据管理</span>
+                    </div>
+                `;
+                navItemsContainer.appendChild(dataManagementItem);
+            }
+            
+            // 递归渲染分类
+            function renderCategoryList(items, currentLevel) {
+                let result = '';
+                
+                for (const category of items) {
+                    // 检查是否匹配导航栏搜索
+                    const matchesNavSearch = !navSearchActive || 
+                        navSearchTerm === '' || 
+                        category.name.toLowerCase().includes(navSearchTerm.toLowerCase());
+                    
+                    // 如果没有匹配导航栏搜索，跳过该分类（除非有子分类匹配）
+                    if (!matchesNavSearch && category.children && category.children.length > 0) {
+                        // 检查子分类是否匹配
+                        function checkChildrenMatch(children) {
+                            for (const child of children) {
+                                if (child.name.toLowerCase().includes(navSearchTerm.toLowerCase())) {
+                                    return true;
+                                }
+                                if (child.children && child.children.length > 0) {
+                                    if (checkChildrenMatch(child.children)) {
+                                        return true;
+                                    }
+                                }
+                            }
+                            return false;
+                        }
+                        
+                        if (!checkChildrenMatch(category.children)) {
+                            continue;
+                        }
+                    } else if (!matchesNavSearch) {
+                        continue;
+                    }
+                    
+                    const isActive = category.id === currentCategoryId && !dataManagementActive;
+                    const hasChildren = category.children && category.children.length > 0;
+                    const isCollapsed = category.collapsed;
+                    
+                    // 根据层级确定CSS类
+                    let itemClass = 'nav-item';
+                    if (currentLevel === 1) itemClass += ' nav-sub-item';
+                    if (currentLevel >= 2) itemClass += ' nav-sub-sub-item';
+                    if (isActive) itemClass += ' active';
+                    if (categoryEditMode) itemClass += ' show-actions';
+                    
+                    result += `
+                        <li class="${itemClass}" data-category-id="${category.id}" data-level="${currentLevel}" draggable="true">
+                            ${hasChildren ? 
+                                `<button class="nav-toggle-children-btn" title="${isCollapsed ? '展开' : '折叠'}">${isCollapsed ? '▶' : '▼'}</button>` : 
+                                '<div style="width: 26px; margin-right: 5px; flex-shrink: 0;"></div>'
+                            }
+                            <button class="nav-drag-handle" title="拖拽排序">⋮⋮</button>
+                            <div class="nav-item-content">
+                                ${category.icon && currentLevel === 0 ? `<i>${category.icon}</i>` : ''}
+                                <span class="nav-item-text" title="${category.name}">${category.name}</span>
+                            </div>
+                            <div class="nav-item-actions">
+                                <button class="nav-edit-btn" title="编辑分类">✏️</button>
+                                <button class="nav-add-sub-btn" title="添加子分类">+</button>
+                                <button class="nav-delete-btn" title="删除分类">🗑️</button>
+                            </div>
+                        </li>
+                    `;
+                    
+                    // 如果有子分类且未折叠，递归渲染
+                    if (hasChildren && !isCollapsed) {
+                        result += renderCategoryList(category.children, currentLevel + 1);
+                    }
+                }
+                
+                return result;
+            }
+            
+            const categoriesHTML = renderCategoryList(itemsList, level);
+            if (level === 0) {
+                navItemsContainer.innerHTML += categoriesHTML;
+                
+                // 显示或隐藏无结果提示
+                const visibleItems = navItemsContainer.querySelectorAll('.nav-item[data-category-id]').length;
+                if (navSearchActive && navSearchTerm !== '' && visibleItems === 0) {
+                    navSearchNoResults.style.display = 'block';
+                } else {
+                    navSearchNoResults.style.display = 'none';
+                }
+            } else {
+                // 为子分类创建一个容器（如果需要的话，这里直接返回HTML字符串）
+                return categoriesHTML;
+            }
+            
+            // 更新分类数量统计
+            const allCategories = getAllCategories();
+            totalCategoriesElement.textContent = allCategories.length;
+            
+            // 更新编辑按钮状态
+            updateEditCategoriesBtn();
+            
+            // 初始化导航栏拖拽功能
+            initNavItemDragAndDrop();
+            
+            // 调整侧边栏宽度
+            setTimeout(adjustSidebarWidth, 50);
+        }
+
+        // 初始化导航栏拖拽功能
+        function initNavItemDragAndDrop() {
+            const navItems = document.querySelectorAll('.nav-item[data-category-id]');
+            
+            navItems.forEach(item => {
+                // 移除现有的事件监听器
+                item.removeEventListener('dragstart', handleNavDragStart);
+                item.removeEventListener('dragover', handleNavDragOver);
+                item.removeEventListener('dragenter', handleNavDragEnter);
+                item.removeEventListener('dragleave', handleNavDragLeave);
+                item.removeEventListener('drop', handleNavDrop);
+                item.removeEventListener('dragend', handleNavDragEnd);
+                
+                // 添加新的事件监听器
+                item.addEventListener('dragstart', handleNavDragStart);
+                item.addEventListener('dragover', handleNavDragOver);
+                item.addEventListener('dragenter', handleNavDragEnter);
+                item.addEventListener('dragleave', handleNavDragLeave);
+                item.addEventListener('drop', handleNavDrop);
+                item.addEventListener('dragend', handleNavDragEnd);
+            });
+        }
+
+        // 导航栏拖拽事件处理
+        function handleNavDragStart(e) {
+            if (!categoryEditMode) {
+                e.preventDefault();
+                return;
+            }
+            
+            draggedItem = this;
+            draggedItem.classList.add('dragging');
+            
+            // 设置拖拽数据
+            e.dataTransfer.setData('text/plain', this.getAttribute('data-category-id'));
+            e.dataTransfer.effectAllowed = 'move';
+            
+            // 存储源父分类信息
+            const categoryId = parseInt(this.getAttribute('data-category-id'));
+            dragSourceParent = findParentCategory(categoryId);
+        }
+
+        function handleNavDragOver(e) {
+            if (!categoryEditMode || !draggedItem) return;
+            
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleNavDragEnter(e) {
+            if (!categoryEditMode || !draggedItem || this === draggedItem) return;
+            
+            // 移除之前的目标样式
+            document.querySelectorAll('.nav-item.drag-over').forEach(item => {
+                item.classList.remove('drag-over', 'drag-over-top', 'drag-over-bottom');
+            });
+            
+            // 计算鼠标位置在元素中的相对位置
+            const rect = this.getBoundingClientRect();
+            const y = e.clientY - rect.top;
+            const height = rect.height;
+            
+            // 判断是放在元素上方还是下方
+            if (y < height / 2) {
+                this.classList.add('drag-over', 'drag-over-top');
+            } else {
+                this.classList.add('drag-over', 'drag-over-bottom');
+            }
+        }
+
+        function handleNavDragLeave(e) {
+            if (!categoryEditMode) return;
+            
+            // 只有当鼠标离开当前元素并进入非子元素时才移除样式
+            if (!this.contains(e.relatedTarget)) {
+                this.classList.remove('drag-over', 'drag-over-top', 'drag-over-bottom');
+            }
+        }
+
+        function handleNavDrop(e) {
+            if (!categoryEditMode || !draggedItem) return;
+            
+            e.preventDefault();
+            
+            // 获取目标分类ID
+            const targetId = parseInt(this.getAttribute('data-category-id'));
+            const sourceId = parseInt(draggedItem.getAttribute('data-category-id'));
+            
+            // 如果是拖拽到自己，不做处理
+            if (sourceId === targetId) {
+                this.classList.remove('drag-over', 'drag-over-top', 'drag-over-bottom');
+                return;
+            }
+            
+            // 获取目标父分类
+            dragTargetParent = findParentCategory(targetId);
+            
+            // 检查是否可以拖拽（同层级之间才能拖拽）
+            if (JSON.stringify(dragSourceParent) !== JSON.stringify(dragTargetParent)) {
+                alert('只能在同层级内拖拽排序！');
+                this.classList.remove('drag-over', 'drag-over-top', 'drag-over-bottom');
+                return;
+            }
+            
+            // 计算鼠标位置在元素中的相对位置
+            const rect = this.getBoundingClientRect();
+            const y = e.clientY - rect.top;
+            const height = rect.height;
+            
+            // 确定插入位置（上方还是下方）
+            const insertBefore = y < height / 2;
+            
+            // 执行拖拽排序
+            performNavDragSort(sourceId, targetId, insertBefore, dragSourceParent);
+            
+            // 移除目标样式
+            this.classList.remove('drag-over', 'drag-over-top', 'drag-over-bottom');
+        }
+
+        function handleNavDragEnd(e) {
+            if (!categoryEditMode) return;
+            
+            // 移除拖拽样式
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('dragging', 'drag-over', 'drag-over-top', 'drag-over-bottom');
+            });
+            
+            draggedItem = null;
+            dragSourceParent = null;
+            dragTargetParent = null;
+        }
+
+        // 执行导航栏拖拽排序
+        function performNavDragSort(sourceId, targetId, insertBefore, parent) {
+            // 保存操作前的状态
+            const beforeState = {
+                categories: JSON.parse(JSON.stringify(categories)),
+                currentCategoryId: currentCategoryId
+            };
+            
+            // 获取源分类和目标分类
+            const sourceCategory = getCategoryById(sourceId);
+            const targetCategory = getCategoryById(targetId);
+            
+            if (!sourceCategory || !targetCategory) return;
+            
+            // 获取父分类的子分类列表
+            const parentList = parent ? parent.children : categories;
+            
+            // 找到源分类和目标分类的索引
+            const sourceIndex = parentList.findIndex(c => c.id === sourceId);
+            const targetIndex = parentList.findIndex(c => c.id === targetId);
+            
+            if (sourceIndex === -1 || targetIndex === -1) return;
+            
+            // 从原位置移除源分类
+            const [removedItem] = parentList.splice(sourceIndex, 1);
+            
+            // 计算新的插入位置
+            let newIndex = targetIndex;
+            if (sourceIndex < targetIndex) {
+                // 如果源在目标之前，且插入到目标之后，需要调整索引
+                if (!insertBefore) {
+                    newIndex = targetIndex;
+                } else {
+                    newIndex = targetIndex - 1;
+                }
+            } else {
+                // 如果源在目标之后
+                newIndex = insertBefore ? targetIndex : targetIndex + 1;
+            }
+            
+            // 确保索引在有效范围内
+            newIndex = Math.max(0, Math.min(newIndex, parentList.length));
+            
+            // 插入到新位置
+            parentList.splice(newIndex, 0, removedItem);
+            
+            // 保存数据
+            saveData();
+            
+            // 记录操作历史
+            saveOperationHistory(
+                OPERATION_TYPES.DRAG_SORT_CATEGORY,
+                beforeState,
+                `拖拽分类 "${sourceCategory.name}"`
+            );
+            
+            // 重新渲染导航栏
+            renderNavItems();
+            
+            // 如果当前选中的分类被移动了，重新渲染网址列表
+            if (currentCategoryId === sourceId) {
+                renderUrlList(getCurrentCategory());
+            }
+        }
+
+        // 更新编辑分类按钮状态
+        function updateEditCategoriesBtn() {
+            if (categoryEditMode) {
+                editCategoriesBtn.classList.add('active');
+                editCategoriesBtn.innerHTML = `<span>✓</span> <span>完成</span>`;
+            } else {
+                editCategoriesBtn.classList.remove('active');
+                editCategoriesBtn.innerHTML = `<span>✏️</span> <span>编辑</span>`;
+            }
+        }
+
+        // 绑定事件
+        function bindEvents() {
+            // 撤销按钮点击事件
+            undoBtn.addEventListener('click', undo);
+            
+            // 恢复按钮点击事件
+            redoBtn.addEventListener('click', redo);
+            
+            // 导航栏搜索框输入事件
+            navSearchInput.addEventListener('input', function() {
+                navSearchTerm = this.value.trim();
+                navSearchActive = navSearchTerm !== '';
+                renderNavItems();
+            });
+            
+            // 全局搜索框输入事件
+            globalSearchInput.addEventListener('input', function() {
+                globalSearchTerm = this.value.trim();
+                globalSearchActive = globalSearchTerm !== '';
+                
+                if (globalSearchActive) {
+                    // 执行全局搜索
+                    performGlobalSearch();
+                } else {
+                    // 清除全局搜索状态
+                    globalSearchResults = [];
+                    globalSearchStats.style.display = 'none';
+                    
+                    // 重新渲染当前分类的网址列表
+                    const currentCategory = getCurrentCategory();
+                    renderUrlList(currentCategory);
+                }
+            });
+            
+            // 导航项点击事件
+            navItemsContainer.addEventListener('click', function(e) {
+                const navItem = e.target.closest('.nav-item');
+                if (!navItem) return;
+                
+                const categoryId = navItem.getAttribute('data-category-id');
+                
+                // 检查是否是数据管理项
+                if (navItem.getAttribute('data-category') === 'data-management') {
+                    // 切换到数据管理页面
+                    switchToDataManagement();
+                    return;
+                }
+                
+                // 判断点击的是哪个按钮
+                if (e.target.classList.contains('nav-toggle-children-btn')) {
+                    e.stopPropagation();
+                    toggleCategoryCollapse(parseInt(categoryId));
+                } else if (e.target.classList.contains('nav-edit-btn')) {
+                    e.stopPropagation();
+                    openEditCategoryModal(parseInt(categoryId));
+                } else if (e.target.classList.contains('nav-add-sub-btn')) {
+                    e.stopPropagation();
+                    openAddSubCategoryModal(parseInt(categoryId));
+                } else if (e.target.classList.contains('nav-delete-btn')) {
+                    e.stopPropagation();
+                    deleteCategory(parseInt(categoryId));
+                } else if (e.target.classList.contains('nav-drag-handle')) {
+                    e.stopPropagation();
+                    // 拖拽手柄点击事件，不执行任何操作
+                } else {
+                    // 点击分类本身
+                    // 切换到普通内容页面
+                    switchToNormalContent();
+                    
+                    // 更新活动状态
+                    document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+                    navItem.classList.add('active');
+                    
+                    // 更新当前分类
+                    currentCategoryId = parseInt(categoryId);
+                    const currentCategory = getCurrentCategory();
+                    categoryTitle.textContent = getCategoryFullPath(currentCategoryId);
+                    
+                    // 更新当前分类名称显示
+                    updateCurrentCategoryName();
+                    
+                    // 清除全局搜索
+                    globalSearchInput.value = '';
+                    globalSearchActive = false;
+                    globalSearchResults = [];
+                    globalSearchStats.style.display = 'none';
+                    
+                    // 渲染新分类的网址列表
+                    renderUrlList(currentCategory);
+                    
+                    // 更新统计信息
+                    updateStatistics();
+                }
+            });
+            
+            // 编辑分类按钮点击事件
+            editCategoriesBtn.addEventListener('click', function() {
+                categoryEditMode = !categoryEditMode;
+                
+                // 更新导航栏显示
+                document.querySelectorAll('.nav-item[data-category-id]').forEach(item => {
+                    if (categoryEditMode) {
+                        item.classList.add('show-actions');
+                        item.setAttribute('draggable', 'true');
+                    } else {
+                        item.classList.remove('show-actions');
+                        item.setAttribute('draggable', 'false');
+                    }
+                });
+                
+                // 更新按钮状态
+                updateEditCategoriesBtn();
+            });
+            
+            // 添加网址按钮点击事件
+            addUrlBtn.addEventListener('click', function() {
+                parentIdInput.value = "";
+                modalTitle.textContent = "添加网址";
+                urlTagsInput.value = "";
+                addUrlModal.style.display = 'flex';
+                document.getElementById('urlName').focus();
+            });
+            
+            // 关闭模态框按钮点击事件
+            closeModalBtn.addEventListener('click', function() {
+                addUrlModal.style.display = 'none';
+                urlForm.reset();
+                parentIdInput.value = "";
+                urlTagsInput.value = "";
+            });
+            
+            // 取消按钮点击事件
+            cancelBtn.addEventListener('click', function() {
+                addUrlModal.style.display = 'none';
+                urlForm.reset();
+                parentIdInput.value = "";
+                urlTagsInput.value = "";
+            });
+            
+            // 表单提交事件
+            urlForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const name = document.getElementById('urlName').value.trim();
+                const tags = document.getElementById('urlTags').value.trim();
+                const url = document.getElementById('urlAddress').value.trim();
+                const parentId = parentIdInput.value;
+                
+                if (name && url) {
+                    // 确保URL有协议前缀
+                    let formattedUrl = url;
+                    if (!formattedUrl.startsWith('http://') && !formattedUrl.startsWith('https://')) {
+                        formattedUrl = 'https://' + formattedUrl;
+                    }
+                    
+                    // 处理标签
+                    let tagsArray = [];
+                    if (tags) {
+                        // 按逗号分割，并去除空格
+                        tagsArray = tags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
+                    }
+                    
+                    if (parentId) {
+                        addSubUrl(currentCategoryId, parseInt(parentId), name, formattedUrl, tagsArray);
+                    } else {
+                        addUrl(currentCategoryId, name, formattedUrl, tagsArray);
+                    }
+                    
+                    addUrlModal.style.display = 'none';
+                    urlForm.reset();
+                    parentIdInput.value = "";
+                    urlTagsInput.value = "";
+                }
+            });
+            
+            // 编辑模式按钮点击事件
+            editModeBtn.addEventListener('click', function() {
+                editMode = !editMode;
+                
+                if (editMode) {
+                    this.textContent = '完成编辑';
+                    this.classList.add('btn-delete');
+                    this.classList.remove('btn-edit');
+                    urlList.classList.add('edit-mode');
+                    dragHint.style.display = 'block';
+                } else {
+                    this.textContent = '编辑';
+                    this.classList.remove('btn-delete');
+                    this.classList.add('btn-edit');
+                    urlList.classList.remove('edit-mode');
+                    dragHint.style.display = 'none';
+                }
+                
+                // 重新渲染网址列表
+                if (globalSearchActive) {
+                    renderGlobalSearchResults();
+                } else {
+                    const currentCategory = getCurrentCategory();
+                    renderUrlList(currentCategory);
+                }
+            });
+            
+            // 分类内搜索框输入事件
+            searchInput.addEventListener('input', function() {
+                // 如果全局搜索激活，则不执行分类内搜索
+                if (!globalSearchActive) {
+                    const currentCategory = getCurrentCategory();
+                    renderUrlList(currentCategory);
+                }
+            });
+            
+            // 点击模态框外部关闭
+            window.addEventListener('click', function(e) {
+                if (e.target === addUrlModal) {
+                    addUrlModal.style.display = 'none';
+                    urlForm.reset();
+                    parentIdInput.value = "";
+                    urlTagsInput.value = "";
+                }
+                
+                if (e.target === addCategoryModal) {
+                    addCategoryModal.style.display = 'none';
+                    categoryForm.reset();
+                    categoryParentIdInput.value = "";
+                }
+                
+                if (e.target === editCategoryModal) {
+                    editCategoryModal.style.display = 'none';
+                    editCategoryForm.reset();
+                    editCategoryIdInput.value = "";
+                }
+                
+                if (e.target === csvImportModal) {
+                    csvImportModal.style.display = 'none';
+                    csvImportData = [];
+                }
+            });
+            
+            // 添加分类按钮点击事件
+            addCategoryBtn.addEventListener('click', function() {
+                categoryParentIdInput.value = "";
+                addCategoryModalTitle.textContent = "添加分类";
+                addCategoryModal.style.display = 'flex';
+                document.getElementById('categoryName').focus();
+            });
+            
+            // 关闭添加分类模态框
+            closeCategoryModalBtn.addEventListener('click', function() {
+                addCategoryModal.style.display = 'none';
+                categoryForm.reset();
+                categoryParentIdInput.value = "";
+            });
+            
+            // 取消添加分类
+            cancelCategoryBtn.addEventListener('click', function() {
+                addCategoryModal.style.display = 'none';
+                categoryForm.reset();
+                categoryParentIdInput.value = "";
+            });
+            
+            // 添加分类表单提交
+            categoryForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const name = document.getElementById('categoryName').value.trim();
+                const icon = document.getElementById('categoryIcon').value;
+                const parentId = categoryParentIdInput.value;
+                
+                if (name) {
+                    // 检查分类是否已存在（在同一个父分类下）
+                    if (parentId) {
+                        const parentCategory = getCategoryById(parseInt(parentId));
+                        if (parentCategory && parentCategory.children.some(c => c.name === name)) {
+                            alert('该分类下已存在同名子分类！');
+                            return;
+                        }
+                    } else {
+                        if (categories.some(c => c.name === name)) {
+                            alert('分类已存在！');
+                            return;
+                        }
+                    }
+                    
+                    addCategory(name, icon, parentId ? parseInt(parentId) : null);
+                    addCategoryModal.style.display = 'none';
+                    categoryForm.reset();
+                    categoryParentIdInput.value = "";
+                }
+            });
+            
+            // 关闭编辑分类模态框
+            closeEditCategoryModalBtn.addEventListener('click', function() {
+                editCategoryModal.style.display = 'none';
+                editCategoryForm.reset();
+                editCategoryIdInput.value = "";
+            });
+            
+            // 取消编辑分类
+            cancelEditCategoryBtn.addEventListener('click', function() {
+                editCategoryModal.style.display = 'none';
+                editCategoryForm.reset();
+                editCategoryIdInput.value = "";
+            });
+            
+            // 编辑分类表单提交
+            editCategoryForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const newName = document.getElementById('editCategoryName').value.trim();
+                const icon = document.getElementById('editCategoryIcon').value;
+                
+                if (newName && currentEditCategoryId) {
+                    editCategory(currentEditCategoryId, newName, icon);
+                    editCategoryModal.style.display = 'none';
+                    editCategoryForm.reset();
+                    editCategoryIdInput.value = "";
+                    currentEditCategoryId = null;
+                }
+            });
+            
+            // 数据管理相关事件绑定
+            backupDataBtn.addEventListener('click', backupAllData);
+            backupSettingsBtn.addEventListener('click', backupSettingsOnly);
+            restoreDataBtn.addEventListener('click', function() {
+                restoreFileInput.click();
+            });
+            restoreFileInput.addEventListener('change', restoreData);
+            clearDataBtn.addEventListener('click', clearAllData);
+            exportExcelBtn.addEventListener('click', exportToExcel);
+            
+            // CSV导入相关事件绑定
+            importExcelBtn.addEventListener('click', function() {
+                importFileInput.click();
+            });
+            importFileInput.addEventListener('change', handleCsvImport);
+            closeCsvImportModalBtn.addEventListener('click', function() {
+                csvImportModal.style.display = 'none';
+                csvImportData = [];
+            });
+            cancelCsvImportBtn.addEventListener('click', function() {
+                csvImportModal.style.display = 'none';
+                csvImportData = [];
+            });
+            confirmImportBtn.addEventListener('click', processCsvImport);
+        }
+
+        // 执行全局搜索
+        function performGlobalSearch() {
+            globalSearchResults = [];
+            
+            // 遍历所有分类
+            function searchInCategory(category, categoryPath) {
+                const fullPath = categoryPath ? `${categoryPath} > ${category.name}` : category.name;
+                
+                // 搜索当前分类的网址
+                if (category.urls && category.urls.length > 0) {
+                    function searchUrls(urlList, currentCategoryPath) {
+                        for (const urlItem of urlList) {
+                            // 检查网址名称、标签是否匹配搜索词
+                            const nameMatch = urlItem.name.toLowerCase().includes(globalSearchTerm.toLowerCase());
+                            const tagMatch = urlItem.tags && urlItem.tags.some(tag => 
+                                tag.toLowerCase().includes(globalSearchTerm.toLowerCase())
+                            );
+                            
+                            if (nameMatch || tagMatch) {
+                                globalSearchResults.push({
+                                    ...urlItem,
+                                    categoryPath: currentCategoryPath,
+                                    categoryId: category.id
+                                });
+                            }
+                            
+                            // 递归搜索子网址
+                            if (urlItem.children && urlItem.children.length > 0) {
+                                searchUrls(urlItem.children, currentCategoryPath);
+                            }
+                        }
+                    }
+                    
+                    searchUrls(category.urls, fullPath);
+                }
+                
+                // 递归搜索子分类
+                if (category.children && category.children.length > 0) {
+                    for (const child of category.children) {
+                        searchInCategory(child, fullPath);
+                    }
+                }
+            }
+            
+            // 从所有顶级分类开始搜索
+            for (const category of categories) {
+                searchInCategory(category, "");
+            }
+            
+            // 渲染全局搜索结果
+            renderGlobalSearchResults();
+        }
+
+        // 渲染全局搜索结果
+        function renderGlobalSearchResults() {
+            if (!globalSearchActive || globalSearchResults.length === 0) {
+                // 显示无结果提示
+                urlList.innerHTML = `
+                    <div class="empty-state">
+                        <i>🔍</i>
+                        <p>全局搜索未找到匹配的网址</p>
+                        <p>尝试使用其他搜索词</p>
+                    </div>
+                `;
+                
+                globalSearchStats.style.display = 'block';
+                globalSearchCount.textContent = '0';
+                return;
+            }
+            
+            // 更新搜索结果统计
+            globalSearchStats.style.display = 'block';
+            globalSearchCount.textContent = globalSearchResults.length;
+            
+            let html = '';
+            
+            // 渲染搜索结果
+            globalSearchResults.forEach((result, index) => {
+                const isEditing = editMode;
+                
+                if (isEditing) {
+                    // 编辑模式下的HTML
+                    html += `
+                        <div class="global-search-result-item">
+                            <div class="global-search-category-path">
+                                <i>📁</i> ${result.categoryPath}
+                            </div>
+                            <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 8px; margin-top: 10px;">
+                                <input type="text" class="url-edit-input" value="${result.name}" placeholder="网址名称">
+                                <input type="text" class="tags-edit-input" value="${result.tags ? result.tags.join(', ') : ''}" placeholder="标签（用逗号分隔）">
+                                <input type="text" class="url-edit-input" value="${result.url}" placeholder="网址地址">
+                            </div>
+                            <div class="url-actions" style="margin-top: 10px;">
+                                <button class="btn btn-primary btn-small save-global-url-btn" data-id="${result.id}" data-category-id="${result.categoryId}">保存</button>
+                                <button class="btn btn-delete btn-small delete-global-url-btn" data-id="${result.id}" data-category-id="${result.categoryId}">删除</button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    // 正常模式下的HTML
+                    html += `
+                        <div class="global-search-result-item">
+                            <div class="global-search-category-path">
+                                <i>📁</i> ${result.categoryPath}
+                            </div>
+                            <a href="${result.url}" target="_blank" class="global-search-url-name">${result.name}</a>
+                            ${result.tags && result.tags.length > 0 ? 
+                                `<div style="margin: 5px 0;">${result.tags.map(tag => `<span class="url-tag">${tag}</span>`).join(' ')}</div>` : ''
+                            }
+                            <div class="global-search-url-address">${result.url}</div>
+                        </div>
+                    `;
+                }
+            });
+            
+            urlList.innerHTML = html;
+            
+            // 绑定编辑模式下的事件
+            if (editMode) {
+                // 绑定保存按钮事件
+                document.querySelectorAll('.save-global-url-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const id = parseInt(this.getAttribute('data-id'));
+                        const categoryId = parseInt(this.getAttribute('data-category-id'));
+                        const urlItem = this.closest('.global-search-result-item');
+                        const nameInput = urlItem.querySelector('input[placeholder="网址名称"]');
+                        const tagsInput = urlItem.querySelector('input[placeholder="标签（用逗号分隔）"]');
+                        const urlInput = urlItem.querySelector('input[placeholder="网址地址"]');
+                        
+                        const newName = nameInput.value.trim();
+                        const newTags = tagsInput.value.trim();
+                        const newUrl = urlInput.value.trim();
+                        
+                        if (newName && newUrl) {
+                            // 处理标签
+                            let tagsArray = [];
+                            if (newTags) {
+                                tagsArray = newTags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
+                            }
+                            
+                            editUrl(categoryId, id, newName, newUrl, tagsArray);
+                            // 重新执行全局搜索以更新结果
+                            performGlobalSearch();
+                        }
+                    });
+                });
+                
+                // 绑定删除按钮事件
+                document.querySelectorAll('.delete-global-url-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const id = parseInt(this.getAttribute('data-id'));
+                        const categoryId = parseInt(this.getAttribute('data-category-id'));
+                        
+                        if (confirm('确定要删除这个网址吗？')) {
+                            deleteUrl(categoryId, id);
+                            // 重新执行全局搜索以更新结果
+                            performGlobalSearch();
+                        }
+                    });
+                });
+            }
+        }
+
+        // 切换到数据管理页面
+        function switchToDataManagement() {
+            dataManagementActive = true;
+            normalContent.style.display = 'none';
+            dataManagementPage.style.display = 'block';
+            
+            // 更新导航栏活动状态
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+            const dataManagementNav = document.querySelector('[data-category="data-management"]');
+            if (dataManagementNav) {
+                dataManagementNav.classList.add('active');
+            }
+            
+            // 退出分类编辑模式
+            if (categoryEditMode) {
+                categoryEditMode = false;
+                updateEditCategoriesBtn();
+            }
+        }
+
+        // 切换到普通内容页面
+        function switchToNormalContent() {
+            dataManagementActive = false;
+            normalContent.style.display = 'block';
+            dataManagementPage.style.display = 'none';
+        }
+
+        // 切换分类折叠状态
+        function toggleCategoryCollapse(categoryId) {
+            const category = getCategoryById(categoryId);
+            if (category) {
+                category.collapsed = !category.collapsed;
+                saveData();
+                renderNavItems();
+            }
+        }
+
+        // 打开添加子分类模态框
+        function openAddSubCategoryModal(parentId) {
+            currentParentCategoryId = parentId;
+            categoryParentIdInput.value = parentId;
+            addCategoryModalTitle.textContent = "添加子分类";
+            addCategoryModal.style.display = 'flex';
+            document.getElementById('categoryName').focus();
+        }
+
+        // 添加分类
+        function addCategory(name, icon, parentId = null) {
+            // 保存操作前的状态
+            const beforeState = {
+                categories: JSON.parse(JSON.stringify(categories)),
+                currentCategoryId: currentCategoryId
+            };
+            
+            // 生成唯一ID
+            const id = Date.now();
+            
+            const newCategory = {
+                id: id,
+                name: name,
+                icon: icon,
+                children: [],
+                urls: [],
+                collapsed: false
+            };
+            
+            if (parentId) {
+                // 添加到父分类的子分类中
+                const parentCategory = getCategoryById(parentId);
+                if (parentCategory) {
+                    if (!parentCategory.children) parentCategory.children = [];
+                    parentCategory.children.push(newCategory);
+                }
+            } else {
+                // 添加到顶级分类
+                categories.push(newCategory);
+            }
+            
+            // 保存数据
+            saveData();
+            
+            // 记录操作历史
+            saveOperationHistory(
+                OPERATION_TYPES.ADD_CATEGORY,
+                beforeState,
+                `添加分类 "${name}"`
+            );
+            
+            // 重新渲染导航栏
+            renderNavItems();
+            
+            // 更新统计信息
+            updateStatistics();
+        }
+
+        // 打开编辑分类模态框
+        function openEditCategoryModal(categoryId) {
+            currentEditCategoryId = categoryId;
+            const category = getCategoryById(categoryId);
+            if (category) {
+                document.getElementById('editCategoryName').value = category.name;
+                document.getElementById('editCategoryIcon').value = category.icon || "";
+                editCategoryIdInput.value = categoryId;
+                editCategoryModal.style.display = 'flex';
+                document.getElementById('editCategoryName').focus();
+            }
+        }
+
+        // 编辑分类
+        function editCategory(categoryId, newName, icon) {
+            // 保存操作前的状态
+            const beforeState = {
+                categories: JSON.parse(JSON.stringify(categories)),
+                currentCategoryId: currentCategoryId
+            };
+            
+            const category = getCategoryById(categoryId);
+            if (category) {
+                // 检查新分类名是否已存在（在同一层级）
+                const parent = findParentCategory(categoryId);
+                const siblings = parent ? parent.children : categories;
+                
+                // 排除自己后检查是否有重名
+                if (siblings.some(c => c.id !== categoryId && c.name === newName)) {
+                    alert('该层级下已存在同名分类！');
+                    return;
+                }
+                
+                const oldName = category.name;
+                
+                // 更新分类名和图标
+                category.name = newName;
+                category.icon = icon;
+                
+                // 如果当前选中的分类被重命名了，更新标题
+                if (currentCategoryId === categoryId) {
+                    categoryTitle.textContent = getCategoryFullPath(currentCategoryId);
+                    updateCurrentCategoryName();
+                }
+                
+                // 保存数据
+                saveData();
+                
+                // 记录操作历史
+                saveOperationHistory(
+                    OPERATION_TYPES.EDIT_CATEGORY,
+                    beforeState,
+                    `编辑分类 "${oldName}" 为 "${newName}"`
+                );
+                
+                // 重新渲染导航栏
+                renderNavItems();
+                
+                // 更新统计信息
+                updateStatistics();
+            }
+        }
+
+        // 查找父分类
+        function findParentCategory(categoryId, categoriesList = null) {
+            const searchList = categoriesList || categories;
+            
+            for (const category of searchList) {
+                if (category.children && category.children.length > 0) {
+                    if (category.children.some(child => child.id === categoryId)) {
+                        return category;
+                    }
+                    
+                    const found = findParentCategory(categoryId, category.children);
+                    if (found) {
+                        return found;
+                    }
+                }
+            }
+            
+            return null;
+        }
+
+        // 删除分类
+        function deleteCategory(categoryId) {
+            // 不能删除最后一个分类
+            const allCategories = getAllCategories();
+            if (allCategories.length <= 1) {
+                alert('至少需要保留一个分类！');
+                return;
+            }
+            
+            const category = getCategoryById(categoryId);
+            if (!category) return;
+            
+            if (confirm(`确定要删除分类 "${category.name}" 吗？此操作将删除该分类及其所有子分类和网址。`)) {
+                // 保存操作前的状态
+                const beforeState = {
+                    categories: JSON.parse(JSON.stringify(categories)),
+                    currentCategoryId: currentCategoryId
+                };
+                
+                // 查找并删除分类
+                function removeCategoryFromList(list, id) {
+                    for (let i = 0; i < list.length; i++) {
+                        if (list[i].id === id) {
+                            list.splice(i, 1);
+                            return true;
+                        }
+                        
+                        if (list[i].children && list[i].children.length > 0) {
+                            if (removeCategoryFromList(list[i].children, id)) {
+                                return true;
+                            }
+                        }
+                    }
+                    return false;
+                }
+                
+                if (removeCategoryFromList(categories, categoryId)) {
+                    // 如果当前选中的分类被删除了，切换到第一个分类
+                    if (currentCategoryId === categoryId) {
+                        const firstCategory = getAllCategories()[0];
+                        currentCategoryId = firstCategory.id;
+                        categoryTitle.textContent = getCategoryFullPath(currentCategoryId);
+                        updateCurrentCategoryName();
+                    }
+                    
+                    // 保存数据
+                    saveData();
+                    
+                    // 记录操作历史
+                    saveOperationHistory(
+                        OPERATION_TYPES.DELETE_CATEGORY,
+                        beforeState,
+                        `删除分类 "${category.name}"`
+                    );
+                    
+                    // 重新渲染导航栏
+                    renderNavItems();
+                    
+                    // 重新渲染当前分类的网址列表
+                    const currentCategory = getCurrentCategory();
+                    if (currentCategory) {
+                        renderUrlList(currentCategory);
+                    }
+                    
+                    // 更新统计信息
+                    updateStatistics();
+                }
+            }
+        }
+
+        // 添加网址（顶级）
+        function addUrl(categoryId, name, url, tags = []) {
+            // 保存操作前的状态
+            const beforeState = {
+                categories: JSON.parse(JSON.stringify(categories)),
+                todayAddedCount: todayAddedCount,
+                lastAddedDate: lastAddedDate,
+                currentCategoryId: currentCategoryId
+            };
+            
+            const category = getCategoryById(categoryId);
+            if (!category) return;
+            
+            // 生成唯一ID
+            const id = Date.now();
+            
+            // 获取当前日期
+            const date = getCurrentDate();
+            
+            // 添加到数据
+            if (!category.urls) category.urls = [];
+            category.urls.push({ id, name, url, date, tags, children: [] });
+            
+            // 更新今日新增计数
+            const today = new Date().toDateString();
+            if (lastAddedDate !== today) {
+                todayAddedCount = 0;
+                lastAddedDate = today;
+            }
+            todayAddedCount++;
+            
+            // 保存数据
+            saveData();
+            saveTodayAdded();
+            
+            // 记录操作历史
+            saveOperationHistory(
+                OPERATION_TYPES.ADD_URL,
+                beforeState,
+                `添加网址 "${name}"`
+            );
+            
+            // 重新渲染列表
+            if (globalSearchActive) {
+                // 如果全局搜索激活，重新执行搜索
+                performGlobalSearch();
+            } else {
+                renderUrlList(category);
+            }
+            
+            // 更新统计信息
+            updateStatistics();
+        }
+
+        // 添加子网址
+        function addSubUrl(categoryId, parentId, name, url, tags = []) {
+            // 保存操作前的状态
+            const beforeState = {
+                categories: JSON.parse(JSON.stringify(categories)),
+                todayAddedCount: todayAddedCount,
+                lastAddedDate: lastAddedDate,
+                currentCategoryId: currentCategoryId
+            };
+            
+            const category = getCategoryById(categoryId);
+            if (!category) return;
+            
+            // 生成唯一ID
+            const id = Date.now();
+            
+            // 获取当前日期
+            const date = getCurrentDate();
+            
+            // 找到父节点并添加子节点
+            function addToParent(items) {
+                for (let item of items) {
+                    // 找到父节点
+                    if (item.id === parentId) {
+                        if (!item.children) item.children = [];
+                        item.children.push({ id, name, url, date, tags, children: [] });
+                        return true;
+                    }
+                    // 递归查找子节点
+                    if (item.children && item.children.length > 0) {
+                        if (addToParent(item.children)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+            
+            // 尝试添加子网址
+            if (addToParent(category.urls)) {
+                // 更新今日新增计数
+                const today = new Date().toDateString();
+                if (lastAddedDate !== today) {
+                    todayAddedCount = 0;
+                    lastAddedDate = today;
+                }
+                todayAddedCount++;
+                
+                // 保存数据
+                saveData();
+                saveTodayAdded();
+                
+                // 记录操作历史
+                saveOperationHistory(
+                    OPERATION_TYPES.ADD_URL,
+                    beforeState,
+                    `添加子网址 "${name}"`
+                );
+                
+                // 重新渲染列表
+                if (globalSearchActive) {
+                    // 如果全局搜索激活，重新执行搜索
+                    performGlobalSearch();
+                } else {
+                    renderUrlList(category);
+                }
+                
+                // 更新统计信息
+                updateStatistics();
+                return true;
+            } else {
+                console.error('未找到父节点:', parentId);
+                return false;
+            }
+        }
+
+        // 编辑网址
+        function editUrl(categoryId, id, newName, newUrl = null, newTags = null) {
+            // 保存操作前的状态
+            const beforeState = {
+                categories: JSON.parse(JSON.stringify(categories)),
+                currentCategoryId: currentCategoryId
+            };
+            
+            const category = getCategoryById(categoryId);
+            if (!category) return false;
+            
+            let oldName = '';
+            let oldUrl = '';
+            let oldTags = [];
+            
+            function editInItems(items) {
+                for (let item of items) {
+                    if (item.id === id) {
+                        oldName = item.name;
+                        oldUrl = item.url;
+                        oldTags = item.tags ? [...item.tags] : [];
+                        
+                        item.name = newName;
+                        if (newUrl) {
+                            item.url = newUrl;
+                        }
+                        if (newTags !== null) {
+                            item.tags = newTags;
+                        }
+                        return true;
+                    }
+                    if (item.children && item.children.length > 0) {
+                        if (editInItems(item.children)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+            
+            if (editInItems(category.urls)) {
+                saveData();
+                
+                // 记录操作历史
+                saveOperationHistory(
+                    OPERATION_TYPES.EDIT_URL,
+                    beforeState,
+                    `编辑网址 "${oldName}" 为 "${newName}"`
+                );
+                
+                // 重新渲染
+                if (globalSearchActive) {
+                    performGlobalSearch();
+                } else {
+                    renderUrlList(category);
+                }
+                return true;
+            }
+            return false;
+        }
+
+        // 删除网址
+        function deleteUrl(categoryId, id) {
+            // 保存操作前的状态
+            const beforeState = {
+                categories: JSON.parse(JSON.stringify(categories)),
+                currentCategoryId: currentCategoryId
+            };
+            
+            const category = getCategoryById(categoryId);
+            if (!category) return false;
+            
+            let urlName = '';
+            let found = false;
+            
+            function findUrlName(items) {
+                for (let item of items) {
+                    if (item.id === id) {
+                        urlName = item.name;
+                        return true;
+                    }
+                    if (item.children && item.children.length > 0) {
+                        if (findUrlName(item.children)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+            
+            findUrlName(category.urls);
+            
+            if (confirm('确定要删除这个网址吗？')) {
+                function deleteFromItems(items) {
+                    for (let i = 0; i < items.length; i++) {
+                        if (items[i].id === id) {
+                            items.splice(i, 1);
+                            return true;
+                        }
+                        if (items[i].children && items[i].children.length > 0) {
+                            if (deleteFromItems(items[i].children)) {
+                                return true;
+                            }
+                        }
+                    }
+                    return false;
+                }
+                
+                if (deleteFromItems(category.urls)) {
+                    saveData();
+                    
+                    // 记录操作历史
+                    saveOperationHistory(
+                        OPERATION_TYPES.DELETE_URL,
+                        beforeState,
+                        `删除网址 "${urlName}"`
+                    );
+                    
+                    // 重新渲染
+                    if (globalSearchActive) {
+                        performGlobalSearch();
+                    } else {
+                        renderUrlList(category);
+                    }
+                    
+                    updateStatistics();
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // 打开添加子网址模态框
+        function openAddSubUrlModal(parentId) {
+            currentParentId = parentId;
+            parentIdInput.value = parentId;
+            modalTitle.textContent = "添加子网址";
+            addUrlModal.style.display = 'flex';
+            document.getElementById('urlName').focus();
+        }
+
+        // 渲染网址列表（递归）
+        function renderUrlList(category) {
+            if (!category) return;
+            
+            const searchTerm = searchInput.value.toLowerCase();
+            const urlItems = category.urls || [];
+            
+            // 计算显示的项目数量
+            let showingCount = 0;
+            function countVisible(items) {
+                let count = 0;
+                for (const item of items) {
+                    // 检查是否匹配搜索词（包括名称、URL和标签）
+                    const matchesSearch = !searchTerm || 
+                        item.name.toLowerCase().includes(searchTerm) || 
+                        item.url.toLowerCase().includes(searchTerm) ||
+                        (item.tags && item.tags.some(tag => tag.toLowerCase().includes(searchTerm)));
+                    
+                    if (matchesSearch) {
+                        count++;
+                    }
+                    
+                    if (item.children && item.children.length > 0) {
+                        count += countVisible(item.children);
+                    }
+                }
+                return count;
+            }
+            
+            if (!searchTerm) {
+                showingCount = countVisible(urlItems);
+            }
+            
+            // 计算总项目数
+            let totalCount = 0;
+            function countAll(items) {
+                let count = 0;
+                for (const item of items) {
+                    count++;
+                    if (item.children && item.children.length > 0) {
+                        count += countAll(item.children);
+                    }
+                }
+                return count;
+            }
+            
+            totalCount = countAll(urlItems);
+            
+            // 更新当前分类计数
+            categoryCount.textContent = searchTerm ? 
+                `(${showingCount}个搜索结果，共${totalCount}个网址)` : 
+                `(${showingCount}个网址，共${totalCount}个)`;
+            
+            if (urlItems.length === 0) {
+                urlList.innerHTML = `
+                    <div class="empty-state">
+                        <i>📁</i>
+                        <p>${searchTerm ? '没有找到匹配的网址' : '暂无收藏的网址'}</p>
+                        <p>${searchTerm ? '尝试其他搜索词或' : '点击"添加网址"按钮开始收藏'}</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            let index = 1;
+            
+            function renderItems(items, level, parentIndex = "", parentId = null) {
+                let localIndex = 1;
+                let result = "";
+                
+                for (const item of items) {
+                    const currentIndex = parentIndex ? `${parentIndex}.${localIndex}` : `${localIndex}`;
+                    
+                    // 检查是否匹配搜索词
+                    const matchesSearch = !searchTerm || 
+                        item.name.toLowerCase().includes(searchTerm) || 
+                        item.url.toLowerCase().includes(searchTerm) ||
+                        (item.tags && item.tags.some(tag => tag.toLowerCase().includes(searchTerm)));
+                    
+                    // 如果没有子项目匹配搜索词，但父项目匹配，仍然显示
+                    if (!matchesSearch && searchTerm && item.children && item.children.length > 0) {
+                        // 检查子项目是否匹配
+                        function checkChildrenMatch(children) {
+                            for (const child of children) {
+                                if (child.name.toLowerCase().includes(searchTerm) || 
+                                    child.url.toLowerCase().includes(searchTerm) ||
+                                    (child.tags && child.tags.some(tag => tag.toLowerCase().includes(searchTerm)))) {
+                                    return true;
+                                }
+                                if (child.children && child.children.length > 0) {
+                                    if (checkChildrenMatch(child.children)) {
+                                        return true;
+                                    }
+                                }
+                            }
+                            return false;
+                        }
+                        
+                        if (!checkChildrenMatch(item.children)) {
+                            localIndex++;
+                            continue;
+                        }
+                    } else if (!matchesSearch && searchTerm) {
+                        localIndex++;
+                        continue;
+                    }
+                    
+                    // 根据层级确定样式类
+                    let itemClass = "url-item";
+                    let listClass = "";
+                    
+                    if (level === 1) {
+                        itemClass += " sub-url-item";
+                        listClass = "sub-url-list";
+                    } else if (level >= 2) {
+                        itemClass += " sub-sub-url-item";
+                        listClass = "sub-sub-url-list";
+                    }
+                    
+                    if (item.children && item.children.length > 0) {
+                        itemClass += " has-children";
+                    }
+                    
+                    if (editMode) {
+                        // 编辑模式下的HTML
+                        result += `
+                            <div class="${itemClass}" data-id="${item.id}" data-level="${level}" data-parent-id="${parentId || ''}" draggable="true">
+                                <button class="url-drag-handle" title="拖拽排序">⋮⋮</button>
+                                <div class="url-number">${currentIndex}</div>
+                                <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 8px;">
+                                    <input type="text" class="url-edit-input" value="${item.name}" placeholder="网址名称">
+                                    <input type="text" class="tags-edit-input" value="${item.tags ? item.tags.join(', ') : ''}" placeholder="标签（用逗号分隔）">
+                                    <input type="text" class="url-edit-input" value="${item.url}" placeholder="网址地址">
+                                </div>
+                                <div class="url-actions">
+                                    <button class="btn btn-primary btn-small save-name-btn">保存</button>
+                                    <button class="btn btn-delete btn-small delete-url-btn">删除</button>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        // 正常模式下的HTML
+                        result += `
+                            <div class="${itemClass}" data-id="${item.id}" data-level="${level}" data-parent-id="${parentId || ''}">
+                                <div class="url-number">${currentIndex}</div>
+                                <div class="url-info">
+                                    <a href="${item.url}" target="_blank" class="url-name" title="点击访问网址">${item.name}</a>
+                                    ${item.tags && item.tags.length > 0 ? 
+                                        `<div class="url-tags-container">${item.tags.map(tag => `<span class="url-tag">${tag}</span>`).join('')}</div>` : ''
+                                    }
+                                    <button class="add-sub-url-btn" title="添加子网址">+</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    
+                    // 如果有子项目，则递归渲染
+                    if (item.children && item.children.length > 0) {
+                        result += `<div class="${listClass}">`;
+                        result += renderItems(item.children, level + 1, currentIndex, item.id);
+                        result += `</div>`;
+                    }
+                    
+                    localIndex++;
+                    index++;
+                }
+                
+                return result;
+            }
+            
+            html = renderItems(urlItems, 0, "");
+            urlList.innerHTML = html;
+            
+            // 绑定事件
+            if (editMode) {
+                // 编辑模式下绑定保存按钮事件
+                document.querySelectorAll('.save-name-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const urlItem = this.closest('.url-item');
+                        const id = parseInt(urlItem.getAttribute('data-id'));
+                        const nameInput = urlItem.querySelector('input[placeholder="网址名称"]');
+                        const tagsInput = urlItem.querySelector('input[placeholder="标签（用逗号分隔）"]');
+                        const urlInput = urlItem.querySelector('input[placeholder="网址地址"]');
+                        
+                        const newName = nameInput.value.trim();
+                        const newTags = tagsInput.value.trim();
+                        const newUrl = urlInput.value.trim();
+                        
+                        if (newName && newUrl) {
+                            // 处理标签
+                            let tagsArray = [];
+                            if (newTags) {
+                                tagsArray = newTags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
+                            }
+                            
+                            editUrl(currentCategoryId, id, newName, newUrl, tagsArray);
+                        }
+                    });
+                });
+                
+                // 编辑模式下绑定删除按钮事件
+                document.querySelectorAll('.delete-url-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const urlItem = this.closest('.url-item');
+                        const id = parseInt(urlItem.getAttribute('data-id'));
+                        deleteUrl(currentCategoryId, id);
+                    });
+                });
+                
+                // 初始化网址拖拽功能
+                initUrlItemDragAndDrop();
+            } else {
+                // 正常模式下绑定添加子网址按钮事件
+                document.querySelectorAll('.add-sub-url-btn').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        const urlItem = this.closest('.url-item');
+                        const id = parseInt(urlItem.getAttribute('data-id'));
+                        openAddSubUrlModal(id);
+                    });
+                });
+            }
+        }
+
+        // 初始化网址拖拽功能
+        function initUrlItemDragAndDrop() {
+            const urlItems = document.querySelectorAll('.url-item[draggable="true"]');
+            
+            urlItems.forEach(item => {
+                // 移除现有的事件监听器
+                item.removeEventListener('dragstart', handleUrlDragStart);
+                item.removeEventListener('dragover', handleUrlDragOver);
+                item.removeEventListener('dragenter', handleUrlDragEnter);
+                item.removeEventListener('dragleave', handleUrlDragLeave);
+                item.removeEventListener('drop', handleUrlDrop);
+                item.removeEventListener('dragend', handleUrlDragEnd);
+                
+                // 添加新的事件监听器
+                item.addEventListener('dragstart', handleUrlDragStart);
+                item.addEventListener('dragover', handleUrlDragOver);
+                item.addEventListener('dragenter', handleUrlDragEnter);
+                item.addEventListener('dragleave', handleUrlDragLeave);
+                item.addEventListener('drop', handleUrlDrop);
+                item.addEventListener('dragend', handleUrlDragEnd);
+            });
+        }
+
+        // 网址拖拽事件处理
+        function handleUrlDragStart(e) {
+            if (!editMode) {
+                e.preventDefault();
+                return;
+            }
+            
+            draggedUrlItem = this;
+            draggedUrlItem.classList.add('dragging');
+            
+            // 设置拖拽数据
+            e.dataTransfer.setData('text/plain', this.getAttribute('data-id'));
+            e.dataTransfer.effectAllowed = 'move';
+            
+            // 存储源父网址ID
+            dragSourceParent = this.getAttribute('data-parent-id');
+        }
+
+        function handleUrlDragOver(e) {
+            if (!editMode || !draggedUrlItem) return;
+            
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleUrlDragEnter(e) {
+            if (!editMode || !draggedUrlItem || this === draggedUrlItem) return;
+            
+            // 移除之前的目标样式
+            document.querySelectorAll('.url-item.drag-over').forEach(item => {
+                item.classList.remove('drag-over', 'drag-over-top', 'drag-over-bottom');
+            });
+            
+            // 计算鼠标位置在元素中的相对位置
+            const rect = this.getBoundingClientRect();
+            const y = e.clientY - rect.top;
+            const height = rect.height;
+            
+            // 判断是放在元素上方还是下方
+            if (y < height / 2) {
+                this.classList.add('drag-over', 'drag-over-top');
+            } else {
+                this.classList.add('drag-over', 'drag-over-bottom');
+            }
+        }
+
+        function handleUrlDragLeave(e) {
+            if (!editMode) return;
+            
+            // 只有当鼠标离开当前元素并进入非子元素时才移除样式
+            if (!this.contains(e.relatedTarget)) {
+                this.classList.remove('drag-over', 'drag-over-top', 'drag-over-bottom');
+            }
+        }
+
+        function handleUrlDrop(e) {
+            if (!editMode || !draggedUrlItem) return;
+            
+            e.preventDefault();
+            
+            // 获取目标网址ID
+            const targetId = parseInt(this.getAttribute('data-id'));
+            const sourceId = parseInt(draggedUrlItem.getAttribute('data-id'));
+            
+            // 如果是拖拽到自己，不做处理
+            if (sourceId === targetId) {
+                this.classList.remove('drag-over', 'drag-over-top', 'drag-over-bottom');
+                return;
+            }
+            
+            // 获取目标父网址ID
+            dragTargetParent = this.getAttribute('data-parent-id');
+            
+            // 检查是否可以拖拽（同层级之间才能拖拽）
+            if (dragSourceParent !== dragTargetParent) {
+                alert('只能在同层级内拖拽排序！');
+                this.classList.remove('drag-over', 'drag-over-top', 'drag-over-bottom');
+                return;
+            }
+            
+            // 计算鼠标位置在元素中的相对位置
+            const rect = this.getBoundingClientRect();
+            const y = e.clientY - rect.top;
+            const height = rect.height;
+            
+            // 确定插入位置（上方还是下方）
+            const insertBefore = y < height / 2;
+            
+            // 执行拖拽排序
+            performUrlDragSort(sourceId, targetId, insertBefore, dragSourceParent);
+            
+            // 移除目标样式
+            this.classList.remove('drag-over', 'drag-over-top', 'drag-over-bottom');
+        }
+
+        function handleUrlDragEnd(e) {
+            if (!editMode) return;
+            
+            // 移除拖拽样式
+            document.querySelectorAll('.url-item').forEach(item => {
+                item.classList.remove('dragging', 'drag-over', 'drag-over-top', 'drag-over-bottom');
+            });
+            
+            draggedUrlItem = null;
+            dragSourceParent = null;
+            dragTargetParent = null;
+        }
+
+        // 执行网址拖拽排序
+        function performUrlDragSort(sourceId, targetId, insertBefore, parentId) {
+            // 保存操作前的状态
+            const beforeState = {
+                categories: JSON.parse(JSON.stringify(categories)),
+                currentCategoryId: currentCategoryId
+            };
+            
+            const category = getCurrentCategory();
+            if (!category) return;
+            
+            // 获取网址列表
+            let urlList;
+            if (parentId) {
+                // 如果是子网址，找到父网址
+                const parentUrl = findUrlById(category.urls, parseInt(parentId));
+                if (!parentUrl) return;
+                urlList = parentUrl.children;
+            } else {
+                // 如果是顶级网址
+                urlList = category.urls;
+            }
+            
+            if (!urlList) return;
+            
+            // 找到源网址和目标网址的索引
+            const sourceIndex = urlList.findIndex(u => u.id === sourceId);
+            const targetIndex = urlList.findIndex(u => u.id === targetId);
+            
+            if (sourceIndex === -1 || targetIndex === -1) return;
+            
+            // 从原位置移除源网址
+            const [removedItem] = urlList.splice(sourceIndex, 1);
+            
+            // 计算新的插入位置
+            let newIndex = targetIndex;
+            if (sourceIndex < targetIndex) {
+                // 如果源在目标之前，且插入到目标之后，需要调整索引
+                if (!insertBefore) {
+                    newIndex = targetIndex;
+                } else {
+                    newIndex = targetIndex - 1;
+                }
+            } else {
+                // 如果源在目标之后
+                newIndex = insertBefore ? targetIndex : targetIndex + 1;
+            }
+            
+            // 确保索引在有效范围内
+            newIndex = Math.max(0, Math.min(newIndex, urlList.length));
+            
+            // 插入到新位置
+            urlList.splice(newIndex, 0, removedItem);
+            
+            // 保存数据
+            saveData();
+            
+            // 记录操作历史
+            const sourceUrl = findUrlById(category.urls, sourceId);
+            if (sourceUrl) {
+                saveOperationHistory(
+                    OPERATION_TYPES.DRAG_SORT_URL,
+                    beforeState,
+                    `拖拽网址 "${sourceUrl.name}"`
+                );
+            }
+            
+            // 重新渲染网址列表
+            renderUrlList(category);
+            
+            // 更新统计信息
+            updateStatistics();
+        }
+
+        // 根据ID查找网址（递归）
+        function findUrlById(items, id) {
+            for (const item of items) {
+                if (item.id === id) {
+                    return item;
+                }
+                if (item.children && item.children.length > 0) {
+                    const found = findUrlById(item.children, id);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        // 更新统计信息
+        function updateStatistics() {
+            // 计算总网址数（包括所有分类和所有层级的）
+            let total = 0;
+            function countAllUrls(category) {
+                let count = 0;
+                
+                // 统计当前分类的网址
+                if (category.urls && category.urls.length > 0) {
+                    function countUrlsInList(items) {
+                        let urlCount = 0;
+                        for (const item of items) {
+                            urlCount++;
+                            if (item.children && item.children.length > 0) {
+                                urlCount += countUrlsInList(item.children);
+                            }
+                        }
+                        return urlCount;
+                    }
+                    
+                    count += countUrlsInList(category.urls);
+                }
+                
+                // 递归统计子分类的网址
+                if (category.children && category.children.length > 0) {
+                    for (const child of category.children) {
+                        count += countAllUrls(child);
+                    }
+                }
+                
+                return count;
+            }
+            
+            for (const category of categories) {
+                total += countAllUrls(category);
+            }
+            totalUrlsElement.textContent = total;
+            
+            // 当前分类网址数
+            const currentCategory = getCurrentCategory();
+            let currentCategoryCount = 0;
+            if (currentCategory && currentCategory.urls) {
+                function countCategoryUrls(items) {
+                    let count = 0;
+                    for (const item of items) {
+                        count++;
+                        if (item.children && item.children.length > 0) {
+                            count += countCategoryUrls(item.children);
+                        }
+                    }
+                    return count;
+                }
+                
+                currentCategoryCount = countCategoryUrls(currentCategory.urls);
+            }
+            currentCategoryCountElement.textContent = currentCategoryCount;
+            
+            // 今日新增
+            todayAddedElement.textContent = todayAddedCount;
+            
+            // 分类数量
+            const allCategories = getAllCategories();
+            totalCategoriesElement.textContent = allCategories.length;
+        }
+
+        // ====================== 数据管理功能 ======================
+
+        // 备份所有数据
+        function backupAllData() {
+            const backupData = {
+                categories: categories,
+                systemSettings: systemSettings,
+                todayAddedCount: todayAddedCount,
+                lastAddedDate: lastAddedDate,
+                undoStack: undoStack,
+                redoStack: redoStack,
+                backupDate: new Date().toISOString(),
+                version: "2.1"
+            };
+            
+            // 创建JSON字符串
+            const dataStr = JSON.stringify(backupData, null, 2);
+            
+            // 创建文件并下载
+            const dataBlob = new Blob([dataStr], {type: "application/json"});
+            const url = URL.createObjectURL(dataBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `个人学习系统备份_${new Date().toISOString().slice(0,10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('数据备份成功！文件已下载。');
+        }
+
+        // 仅备份设置
+        function backupSettingsOnly() {
+            const settingsData = {
+                systemSettings: systemSettings,
+                backupDate: new Date().toISOString(),
+                version: "2.1"
+            };
+            
+            // 创建JSON字符串
+            const dataStr = JSON.stringify(settingsData, null, 2);
+            
+            // 创建文件并下载
+            const dataBlob = new Blob([dataStr], {type: "application/json"});
+            const url = URL.createObjectURL(dataBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `个人学习系统设置备份_${new Date().toISOString().slice(0,10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('设置备份成功！文件已下载。');
+        }
+
+        // 恢复数据
+        function restoreData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const backupData = JSON.parse(e.target.result);
+                    
+                    // 验证备份文件格式
+                    if (!backupData.categories) {
+                        alert('备份文件格式不正确！');
+                        return;
+                    }
+                    
+                    if (confirm('确定要恢复备份数据吗？当前数据将被覆盖。')) {
+                        // 保存操作前的状态
+                        const beforeState = {
+                            categories: JSON.parse(JSON.stringify(categories)),
+                            systemSettings: JSON.parse(JSON.stringify(systemSettings)),
+                            todayAddedCount: todayAddedCount,
+                            lastAddedDate: lastAddedDate,
+                            undoStack: undoStack.slice(),
+                            redoStack: redoStack.slice(),
+                            currentCategoryId: currentCategoryId
+                        };
+                        
+                        // 恢复数据
+                        if (backupData.categories) categories = backupData.categories;
+                        if (backupData.systemSettings) systemSettings = backupData.systemSettings;
+                        if (backupData.todayAddedCount) todayAddedCount = backupData.todayAddedCount;
+                        if (backupData.lastAddedDate) lastAddedDate = backupData.lastAddedDate;
+                        if (backupData.undoStack) undoStack = backupData.undoStack;
+                        if (backupData.redoStack) redoStack = backupData.redoStack;
+                        
+                        // 设置默认当前分类
+                        currentCategoryId = categories.length > 0 ? categories[0].id : 1;
+                        
+                        // 保存到localStorage
+                        saveData();
+                        saveTodayAdded();
+                        localStorage.setItem('undoStack', JSON.stringify(undoStack.slice(-MAX_HISTORY)));
+                        localStorage.setItem('redoStack', JSON.stringify(redoStack));
+                        
+                        // 记录操作历史
+                        saveOperationHistory(
+                            OPERATION_TYPES.IMPORT_DATA,
+                            beforeState,
+                            `恢复备份数据`
+                        );
+                        
+                        // 重新渲染界面
+                        renderNavItems();
+                        const currentCategory = getCurrentCategory();
+                        if (currentCategory) {
+                            categoryTitle.textContent = getCategoryFullPath(currentCategoryId);
+                            updateCurrentCategoryName();
+                            renderUrlList(currentCategory);
+                        }
+                        updateStatistics();
+                        updateUndoRedoButtons();
+                        
+                        // 重置文件输入
+                        restoreFileInput.value = '';
+                        
+                        alert('数据恢复成功！');
+                    }
+                } catch (error) {
+                    console.error('恢复数据失败:', error);
+                    alert('恢复数据失败，文件可能已损坏！');
+                }
+            };
+            
+            reader.readAsText(file);
+        }
+
+        // 清除所有数据
+        function clearAllData() {
+            if (confirm('警告：这将清除所有数据（分类、网址和设置），恢复到初始状态！此操作不可撤销。确定要继续吗？')) {
+                // 保存操作前的状态（用于撤销）
+                const beforeState = {
+                    categories: JSON.parse(JSON.stringify(categories)),
+                    systemSettings: JSON.parse(JSON.stringify(systemSettings)),
+                    todayAddedCount: todayAddedCount,
+                    lastAddedDate: lastAddedDate,
+                    undoStack: undoStack.slice(),
+                    redoStack: redoStack.slice(),
+                    currentCategoryId: currentCategoryId
+                };
+                
+                // 清除localStorage中的所有数据
+                localStorage.clear();
+                
+                // 重置所有变量
+                categories = [
+                    {
+                        id: 1,
+                        name: "德育管理",
+                        icon: "📚",
+                        children: [],
+                        urls: [],
+                        collapsed: false
+                    },
+                    {
+                        id: 2,
+                        name: "安全管理",
+                        icon: "🔒",
+                        children: [],
+                        urls: [],
+                        collapsed: false
+                    },
+                    {
+                        id: 3,
+                        name: "生物学习",
+                        icon: "🧬",
+                        children: [],
+                        urls: [],
+                        collapsed: false
+                    },
+                    {
+                        id: 4,
+                        name: "AI学习",
+                        icon: "🤖",
+                        children: [],
+                        urls: [],
+                        collapsed: false
+                    }
+                ];
+                
+                systemSettings = {
+                    theme: "light",
+                    defaultView: "list",
+                    showUrlCount: true,
+                    autoBackup: false,
+                    enableDragSort: true,
+                    showTags: true
+                };
+                
+                currentCategoryId = 1;
+                editMode = false;
+                todayAddedCount = 0;
+                lastAddedDate = new Date().toDateString();
+                currentEditCategoryId = null;
+                currentParentId = null;
+                currentParentCategoryId = null;
+                dataManagementActive = false;
+                categoryEditMode = false;
+                draggedItem = null;
+                draggedUrlItem = null;
+                dragSourceParent = null;
+                dragTargetParent = null;
+                csvImportData = [];
+                navSearchActive = false;
+                navSearchTerm = "";
+                globalSearchActive = false;
+                globalSearchTerm = "";
+                globalSearchResults = [];
+                undoStack = [];
+                redoStack = [];
+                
+                // 重置界面
+                categoryTitle.textContent = getCategoryFullPath(currentCategoryId);
+                updateCurrentCategoryName();
+                document.getElementById('urlName').value = '';
+                document.getElementById('urlAddress').value = '';
+                document.getElementById('urlTags').value = '';
+                searchInput.value = '';
+                globalSearchInput.value = '';
+                navSearchInput.value = '';
+                dragHint.style.display = 'none';
+                globalSearchStats.style.display = 'none';
+                
+                // 重新渲染
+                renderNavItems();
+                const currentCategory = getCurrentCategory();
+                if (currentCategory) {
+                    renderUrlList(currentCategory);
+                }
+                updateStatistics();
+                updateUndoRedoButtons();
+                
+                // 切换回普通内容页面
+                switchToNormalContent();
+                
+                // 记录操作历史（清除操作本身不可撤销，但这里记录了，撤销后会恢复）
+                saveOperationHistory(
+                    OPERATION_TYPES.CLEAR_DATA,
+                    beforeState,
+                    `清除所有数据`
+                );
+                
+                alert('所有数据已清除，系统已恢复到初始状态。');
+            }
+        }
+
+        // ====================== Excel导出功能 ======================
+        
+        // 导出为Excel格式
+        function exportToExcel() {
+            // 创建CSV内容
+            let csvContent = "层级,分类,网址名称,网址地址,标签\n";
+            
+            // 递归遍历所有分类和网址
+            function processCategories(categoryList, level = 0, parentPath = "") {
+                for (const category of categoryList) {
+                    const fullPath = parentPath ? `${parentPath} > ${category.name}` : category.name;
+                    const levelIndicator = ">".repeat(level);
+                    
+                    // 添加分类行
+                    if (level > 0) {
+                        csvContent += `${levelIndicator},${fullPath},,\n`;
+                    }
+                    
+                    // 处理该分类下的网址
+                    if (category.urls && category.urls.length > 0) {
+                        function processUrls(urlList, urlLevel, categoryPath) {
+                            for (const urlItem of urlList) {
+                                const urlLevelIndicator = ">".repeat(urlLevel);
+                                const tags = urlItem.tags ? urlItem.tags.join('; ') : '';
+                                csvContent += `${urlLevelIndicator},${categoryPath},"${urlItem.name}","${urlItem.url}","${tags}"\n`;
+                                
+                                // 处理子网址
+                                if (urlItem.children && urlItem.children.length > 0) {
+                                    processUrls(urlItem.children, urlLevel + 1, categoryPath);
+                                }
+                            }
+                        }
+                        
+                        processUrls(category.urls, level + 1, fullPath);
+                    }
+                    
+                    // 递归处理子分类
+                    if (category.children && category.children.length > 0) {
+                        processCategories(category.children, level + 1, fullPath);
+                    }
+                }
+            }
+            
+            processCategories(categories);
+            
+            // 创建Blob对象并下载
+            const blob = new Blob(["\ufeff" + csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `个人学习系统网址列表_${new Date().toISOString().slice(0,10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('Excel文件已生成并下载！您可以在Excel中打开此CSV文件查看网址列表。');
+        }
+
+        // ====================== CSV导入功能 ======================
+        
+        // 处理CSV导入
+        function handleCsvImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const csvContent = e.target.result;
+                    parseCsvData(csvContent);
+                } catch (error) {
+                    console.error('解析CSV文件失败:', error);
+                    alert('解析CSV文件失败，请确保文件格式正确！');
+                }
+            };
+            
+            reader.readAsText(file, 'UTF-8');
+        }
+        
+        // 解析CSV数据
+        function parseCsvData(csvText) {
+            csvImportData = [];
+            
+            // 解析CSV内容
+            const lines = csvText.split('\n');
+            if (lines.length < 2) {
+                alert('CSV文件为空或格式不正确！');
+                return;
+            }
+            
+            // 检查标题行
+            const header = lines[0].trim();
+            if (!header.includes('层级') || !header.includes('分类') || !header.includes('网址名称') || !header.includes('网址地址')) {
+                alert('CSV文件格式不正确！请使用系统导出的模板文件。');
+                return;
+            }
+            
+            // 解析数据行
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                // 简单的CSV解析（处理引号内的逗号）
+                const row = parseCsvLine(line);
+                if (row.length >= 4) {
+                    csvImportData.push({
+                        level: row[0],
+                        categoryPath: row[1],
+                        name: row[2],
+                        url: row[3],
+                        tags: row.length > 4 ? row[4].split(';').map(tag => tag.trim()).filter(tag => tag) : []
+                    });
+                }
+            }
+            
+            if (csvImportData.length === 0) {
+                alert('CSV文件中没有有效数据！');
+                return;
+            }
+            
+            // 显示预览
+            showCsvPreview();
+        }
+        
+        // 解析CSV行（简单实现，处理引号）
+        function parseCsvLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            
+            result.push(current.trim());
+            return result;
+        }
+        
+        // 显示CSV预览
+        function showCsvPreview() {
+            let previewHtml = `
+                <table class="csv-preview-table">
+                    <thead>
+                        <tr>
+                            <th>层级</th>
+                            <th>分类</th>
+                            <th>网址名称</th>
+                            <th>网址地址</th>
+                            <th>标签</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            // 显示前20行数据作为预览
+            const previewRows = Math.min(csvImportData.length, 20);
+            for (let i = 0; i < previewRows; i++) {
+                const row = csvImportData[i];
+                previewHtml += `
+                    <tr>
+                        <td>${row.level}</td>
+                        <td>${row.categoryPath}</td>
+                        <td>${row.name}</td>
+                        <td>${row.url}</td>
+                        <td>${row.tags ? row.tags.join(', ') : ''}</td>
+                    </tr>
+                `;
+            }
+            
+            previewHtml += `
+                    </tbody>
+                </table>
+            `;
+            
+            if (csvImportData.length > 20) {
+                previewHtml += `<p style="margin-top: 10px; color: #666; font-size: 14px;">... 还有 ${csvImportData.length - 20} 行数据未显示</p>`;
+            }
+            
+            previewHtml += `<p style="margin-top: 15px; color: #666; font-size: 14px;">共 ${csvImportData.length} 行数据</p>`;
+            
+            csvPreviewContainer.innerHTML = previewHtml;
+            csvImportModal.style.display = 'flex';
+        }
+        
+        // 处理CSV导入确认
+        function processCsvImport() {
+            const importOption = document.querySelector('input[name="importOption"]:checked').value;
+            const skipDuplicates = document.getElementById('importSkipDuplicates').checked;
+            
+            // 保存操作前的状态
+            const beforeState = {
+                categories: JSON.parse(JSON.stringify(categories)),
+                systemSettings: JSON.parse(JSON.stringify(systemSettings)),
+                todayAddedCount: todayAddedCount,
+                lastAddedDate: lastAddedDate,
+                undoStack: undoStack.slice(),
+                redoStack: redoStack.slice(),
+                currentCategoryId: currentCategoryId
+            };
+            
+            // 根据导入选项处理数据
+            if (importOption === 'replace') {
+                // 替换现有数据：清空现有数据
+                categories = [
+                    {
+                        id: 1,
+                        name: "默认分类",
+                        icon: "📚",
+                        children: [],
+                        urls: [],
+                        collapsed: false
+                    }
+                ];
+                currentCategoryId = 1;
+            }
+            
+            // 用于跟踪已导入的分类
+            const categoryMap = new Map();
+            let importedCount = 0;
+            let skippedCount = 0;
+            
+            // 处理CSV数据
+            for (const row of csvImportData) {
+                // 跳过空行
+                if (!row.name && !row.url) continue;
+                
+                // 处理分类路径
+                const categoryPath = row.categoryPath || "";
+                const categoryNames = categoryPath.split(' > ').filter(name => name.trim());
+                
+                // 查找或创建分类
+                let currentCategories = categories;
+                let currentCategory = null;
+                
+                for (const categoryName of categoryNames) {
+                    // 查找是否已存在该分类
+                    let foundCategory = currentCategories.find(c => c.name === categoryName);
+                    
+                    if (!foundCategory) {
+                        // 创建新分类
+                        foundCategory = {
+                            id: Date.now() + Math.floor(Math.random() * 1000),
+                            name: categoryName,
+                            icon: "",
+                            children: [],
+                            urls: [],
+                            collapsed: false
+                        };
+                        currentCategories.push(foundCategory);
+                    }
+                    
+                    currentCategory = foundCategory;
+                    currentCategories = foundCategory.children;
+                }
+                
+                // 确定最终分类
+                const targetCategory = currentCategory || categories[0];
+                
+                // 检查是否跳过重复网址
+                if (skipDuplicates) {
+                    // 检查网址是否已存在（简单检查）
+                    let urlExists = false;
+                    
+                    function checkUrlExists(items, url) {
+                        for (const item of items) {
+                            if (item.url === url) {
+                                return true;
+                            }
+                            if (item.children && item.children.length > 0) {
+                                if (checkUrlExists(item.children, url)) {
+                                    return true;
+                                }
+                            }
+                        }
+                        return false;
+                    }
+                    
+                    if (checkUrlExists(targetCategory.urls, row.url)) {
+                        skippedCount++;
+                        continue;
+                    }
+                }
+                
+                // 创建网址对象
+                const urlItem = {
+                    id: Date.now() + Math.floor(Math.random() * 1000),
+                    name: row.name,
+                    url: row.url,
+                    tags: row.tags || [],
+                    date: getCurrentDate(),
+                    children: []
+                };
+                
+                // 根据层级确定网址位置
+                const level = row.level || "";
+                const depth = (level.match(/>/g) || []).length;
+                
+                if (depth === 0) {
+                    // 顶级网址
+                    targetCategory.urls.push(urlItem);
+                } else {
+                    // 子网址，需要找到父网址
+                    // 这里简化处理：先找到最近添加的网址作为父网址
+                    // 实际应用中可能需要更复杂的逻辑来匹配层级关系
+                    if (targetCategory.urls.length > 0) {
+                        const parentUrl = targetCategory.urls[targetCategory.urls.length - 1];
+                        if (depth === 1) {
+                            // 一级子网址
+                            parentUrl.children.push(urlItem);
+                        } else if (depth === 2 && parentUrl.children.length > 0) {
+                            // 二级子网址
+                            const grandParentUrl = parentUrl.children[parentUrl.children.length - 1];
+                            grandParentUrl.children.push(urlItem);
+                        } else {
+                            // 超过二级，简单添加到顶级
+                            targetCategory.urls.push(urlItem);
+                        }
+                    } else {
+                        // 没有父网址，添加到顶级
+                        targetCategory.urls.push(urlItem);
+                    }
+                }
+                
+                importedCount++;
+            }
+            
+            // 保存数据
+            saveData();
+            
+            // 记录操作历史
+            saveOperationHistory(
+                OPERATION_TYPES.IMPORT_DATA,
+                beforeState,
+                `导入Excel数据 (${importedCount}个网址)`
+            );
+            
+            // 重新渲染界面
+            renderNavItems();
+            const currentCategory = getCurrentCategory();
+            if (currentCategory) {
+                categoryTitle.textContent = getCategoryFullPath(currentCategoryId);
+                updateCurrentCategoryName();
+                renderUrlList(currentCategory);
+            }
+            updateStatistics();
+            updateUndoRedoButtons();
+            
+            // 关闭模态框
+            csvImportModal.style.display = 'none';
+            csvImportData = [];
+            
+            // 重置文件输入
+            importFileInput.value = '';
+            
+            // 显示导入结果
+            alert(`导入完成！\n成功导入: ${importedCount} 个网址\n跳过重复: ${skippedCount} 个网址`);
+        }
+    </script>
+</body>
+</html>
